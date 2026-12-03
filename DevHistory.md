@@ -219,3 +219,28 @@ scripts now explicitly set tail skip, KVA and route prior to 0.
 Published telemetry filters out unrelated desktop process details while retaining
 experiment process counters, system RAM and guard-event counts. The raw guardian
 logs remain on the target. Sampled counter maxima are explicitly labeled as such.
+
+Short-case first-answer-token agreement was 10/10 at both 4K and 32K for the selected
+16% balanced preset versus its Full-FP16 control. This does not imply an entire
+answer is identical: the recorded 32K recitation difference occurs later in the answer.
+Short-case throughput medians include each request's first-use shape preparation;
+they are not treated as an isolated kernel-speed comparison.
+
+### 1M YaRN completed / 百万 YaRN 完成
+
+At 2026-12-03 20:50 CST the YaRN run completed normally: **1,048,576 input tokens,
+8/8 exact key/value pairs**, independently rescored from the raw answer with the
+contradictory-duplicate check. The engine reported `SEALED 1048510` before receiving
+the 66-token question/template suffix, and reused all 1,048,510 document tokens.
+
+Prefill: **10102.2476368 s (168.37 min), 103.7963 tok/s**. Decode: **15.3308 tok/s**.
+This is a multi-hour prefill, not an instant-read claim. Main SVD capacity payload:
+**4,116,658,896 bytes**, plus **100,663,296 bytes** of exact-tail buffers. The model
+kept **1629 expert slots / 2147 MiB** in the GPU cache and a 20 GiB RAM expert budget.
+Across 4246 matching telemetry samples, GPU-process dedicated counter maximum was
+**9.4489 GiB**, system RAM-used maximum **44.4077 GiB**, and the process's recorded
+peak working set **24.1809 GiB**. These metrics have different accounting scopes.
+
+The OpenAI agent request timed out after the last progress update, but the durable
+Windows task continued. The Native control started automatically and was still
+running when the session resumed at 21:18 CST. It is not yet reported as complete.

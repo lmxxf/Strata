@@ -10,6 +10,10 @@ if(-not $python){
     $cmd=Get-Command python.exe -ErrorAction SilentlyContinue
     if($cmd -and $cmd.Source -notmatch 'WindowsApps'){$python=$cmd.Source}
 }
+if($python){
+    & $python -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)"
+    if($LASTEXITCODE -ne 0){$python=$null}
+}
 if(-not $python){
     Write-Host 'Installing Python 3.12 for the current user...'
     winget install --exact --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements

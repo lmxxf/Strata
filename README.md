@@ -1,14 +1,14 @@
 ## 16GB 显存 + 48GB 内存：1M 一键入口（验收进行中）
 
 本 fork 为 **Windows RX 9070 XT / Qwen3.8-Flash-Next Q2_0** 接入分块双头 SVD + INT8
-潜空间 KV 与 YaRN 4× 外推。完整百万词元验收仍在进行，尚不宣称通过。
+潜空间 KV 与 YaRN 4× 外推。百万 YaRN 已完成 8/8 精确召回；Native 对照及最终收官仍在进行。
 
 Windows 三行启动：
 
-```bat
+```powershell
 git clone https://github.com/lmxxf/Strata.git
 cd Strata
-run-1m-16g.bat
+.\run-1m-16g.bat
 ```
 
 Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。首次自动准备依赖、构建引擎、
@@ -27,16 +27,20 @@ OpenAI 兼容地址为 `http://127.0.0.1:8080/v1`，模型名 `qwen3.8-flash-nex
 | 32K、16% KV + 尺度重分配 | 事实全对 9/10，逐字背诵 1/2（原始差异保留） |
 | 256K、YaRN / Native | 八位置校验码均 8/8；预填充约 502 / 494 秒 |
 | 512K、YaRN / Native | 八位置校验码均 8/8；预填充约 1505 / 1484 秒 |
-| 1M | 全量输入验收运行中，尚不宣称通过 |
+| 1M、YaRN | 8/8；预填充 168.37 分钟，解码 15.33 tok/s |
+| 1M、Native | 对照运行中 |
 
 Windows 一键入口已实际返回 `SERVICE_OK`；16% 预设在服务自检时保住 1686 个专家槽位（2.17 GiB）。
 Linux 入口已完成脚本检查，尚未在 Linux AMD 真机验收。
 
 **Experimental fork.** Windows HIP numerical and short-context tests are recorded in
-[results](results/svd-int8/). Full 1M acceptance is still in progress.
+[results](results/svd-int8/). The 1M YaRN run scored 8/8; the Native control is still running.
 See [development history](DevHistory.md), [architecture](docs/SVD_INT8_1M.md) and [reproduction notes](experiments/svd-int8/README.md).
 
 ---
+
+<details>
+<summary>上游 Strata 功能与常规安装文档 / Upstream reference</summary>
 
 <p align="center">
   <picture>
@@ -275,3 +279,5 @@ All supporters and how to support Strata: [SUPPORTERS.md](SUPPORTERS.md)
 
 **Sponsorships, hardware partnerships or collaborations:** [niko.veit@outlook.com](mailto:niko.veit@outlook.com).
 
+
+</details>
