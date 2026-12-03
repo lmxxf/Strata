@@ -11,6 +11,8 @@
 
 namespace strata::kernels {
 static double configured_budget=0;
+static bool balance_coordinates=false;
+void svd_set_balance(bool enabled){balance_coordinates=enabled;}
 void svd_set_budget(double f){configured_budget=f;}
 double svd_budget(){return configured_budget;}
 namespace {
@@ -38,6 +40,13 @@ __global__ void basis_kernel(const float* eigen,float* b,int rank) {
     int i=blockIdx.x*blockDim.x+threadIdx.x;
     if(i<rank*D) b[i]=eigen[(D-1-i/D)*D+i%D];
 }
+// Move singular values from coordinate columns to basis rows before row-wise
+// quantization: (U Sigma) V^T == U (Sigma V^T). No change to the retained subspace.
+__global__ void balance_factors(float* a,float* b,const float* eigenvalues,int rank){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<S*rank){int r=i%rank;float gain=sqrtf(fmaxf(eigenvalues[D-1-r],1e-8f));a[i]/=gain;}
+    if(i<rank*D){int r=i/D;float gain=sqrtf(fmaxf(eigenvalues[D-1-r],1e-8f));b[i]*=gain;}
+}
 __global__ void quant_rows(const float* x,int8_t* q,__half* scales,int rows,int cols) {
     int row=blockIdx.x, t=threadIdx.x;
     __shared__ float reduce[256];
@@ -61,7 +70,7 @@ bool svd_cache_init(SvdCache& c,int64_t cells,double fraction,std::string& err) 
         alloc(c.sbk,br,err)&&alloc(c.sbv,br,err)&&
         alloc(c.tail_k,S*D,err)&&alloc(c.tail_v,S*D,err);
     if(ok) {
-        ok=alloc(c.sealed_device,1,err);
+        ok=alloc(c.sealed_device,1,err)&&alloc(c.starts,c.segments+2,err);
         size_t need=size_t(8)*H*(c.segments+1)*(HD+2);
         if(shared_attention_scratch && need>shared_attention_size) {err="SVD: scratch capacity cannot grow with live caches";ok=false;}
         if(ok&&!shared_attention_scratch){ok=alloc(shared_attention_scratch,need,err);shared_attention_size=need;}
@@ -71,19 +80,19 @@ bool svd_cache_init(SvdCache& c,int64_t cells,double fraction,std::string& err) 
     return ok;
 }
 void svd_cache_free(SvdCache& c) {
-    for(void* p:{(void*)c.ak,(void*)c.av,(void*)c.bk,(void*)c.bv,(void*)c.sak,(void*)c.sav,(void*)c.sbk,(void*)c.sbv,(void*)c.tail_k,(void*)c.tail_v,(void*)c.sealed_device})
+    for(void* p:{(void*)c.ak,(void*)c.av,(void*)c.bk,(void*)c.bv,(void*)c.sak,(void*)c.sav,(void*)c.sbk,(void*)c.sbv,(void*)c.tail_k,(void*)c.tail_v,(void*)c.sealed_device,(void*)c.starts})
         if(p) hipFree(p);
     if(c.attention_scratch && --cache_users==0){(void)hipFree(shared_attention_scratch);shared_attention_scratch=nullptr;shared_attention_size=0;}
     c=SvdCache{};
 }
-void svd_cache_reset(SvdCache& c) {c.sealed=0;c.tail_rows=0;if(c.sealed_device)(void)hipMemset(c.sealed_device,0,sizeof(int));}
-__global__ void append_step_kernel(const float* k,const float* v,__half* tk,__half* tv,const int32_t* steps){
+void svd_cache_reset(SvdCache& c) {c.sealed=0;c.tail_rows=0;c.tail_start=0;if(c.starts)(void)hipMemset(c.starts,0,(c.segments+2)*sizeof(int));if(c.sealed_device)(void)hipMemset(c.sealed_device,0,sizeof(int));}
+__global__ void append_step_kernel(const float* k,const float* v,__half* tk,__half* tv,const int32_t* steps,const int* starts,const int* sealed){
     int d=blockIdx.x*blockDim.x+threadIdx.x;
-    int offset=(steps[kStepPos]%S)*D;
+    int offset=(steps[kStepPos]-starts[*sealed])*D;
     if(d<D){tk[offset+d]=__float2half(k[d]);tv[offset+d]=__float2half(v[d]);}
 }
 void svd_append_step(const SvdCache& c,const float* k,const float* v,const int32_t* steps,void* stream){
-    append_step_kernel<<<2,256,0,(hipStream_t)stream>>>(k,v,(__half*)c.tail_k,(__half*)c.tail_v,steps);
+    append_step_kernel<<<2,256,0,(hipStream_t)stream>>>(k,v,(__half*)c.tail_k,(__half*)c.tail_v,steps,c.starts,c.sealed_device);
 }
 bool svd_append(SvdCache& c,const float* k,const float* v,int rows,void* stream,std::string& err) {
     if(rows<0||rows+c.tail_rows>S||c.sealed>=c.segments) {err="SVD: append crosses unsealed boundary/capacity";return false;}
@@ -96,7 +105,12 @@ bool svd_append(SvdCache& c,const float* k,const float* v,int rows,void* stream,
 }
 
 bool svd_seal(SvdCache& c,void* stream,std::string& err) {
-    if(c.tail_rows!=S) {err="SVD: only completed segments can be sealed";return false;}
+    if(c.tail_rows<=0||c.tail_rows>S||c.sealed>=c.segments) {err="SVD: invalid seal length/capacity";return false;}
+    const int rows=c.tail_rows;
+    if(rows<S){
+        if(!checked(hipMemsetAsync(c.tail_k+size_t(rows)*D,0,size_t(S-rows)*D*2,(hipStream_t)stream),err)||
+           !checked(hipMemsetAsync(c.tail_v+size_t(rows)*D,0,size_t(S-rows)*D*2,(hipStream_t)stream),err))return false;
+    }
     auto cs=(hipStream_t)stream;
     // Workspace lifetime is bounded to one layer. All BLAS/eigensolver work stays
     // on the GPU. Synchronization checks convergence before publishing the basis.
@@ -115,6 +129,7 @@ bool svd_seal(SvdCache& c,void* stream,std::string& err) {
         ok=true;
         for(int side=0;side<2;++side) {
             to_float<<<S*D/256,256,0,cs>>>((__half*)(side?c.tail_v:c.tail_k),x,S*D);
+            if(!checked(hipGetLastError(),err)){err="SVD convert: "+err;ok=false;break;}
             float one=1,zero=0;
             // Row-major X[S,D] is column-major X^T[D,S].
             if(hipblasSgemm(blas,HIPBLAS_OP_N,HIPBLAS_OP_T,D,D,S,&one,x,D,x,D,&zero,gram,D)!=HIPBLAS_STATUS_SUCCESS) {err="SVD: Gram GEMM failed";ok=false;break;}
@@ -123,16 +138,23 @@ bool svd_seal(SvdCache& c,void* stream,std::string& err) {
             if(!checked(hipMemcpyAsync(&host_info,info,sizeof(int),hipMemcpyDeviceToHost,cs),err)||!checked(hipStreamSynchronize(cs),err)) {ok=false;break;}
             if(host_info!=0) {err="SVD: eigensolver did not converge: "+std::to_string(host_info);ok=false;break;}
             basis_kernel<<<(c.rank*D+255)/256,256,0,cs>>>(gram,b,c.rank);
+            if(!checked(hipGetLastError(),err)){err="SVD basis: "+err;ok=false;break;}
             // A^T[r,S] = B[r,D] X^T[D,S]. B's buffer is column-major B^T.
             if(hipblasSgemm(blas,HIPBLAS_OP_T,HIPBLAS_OP_N,c.rank,S,D,&one,b,D,x,D,&zero,a,c.rank)!=HIPBLAS_STATUS_SUCCESS) {err="SVD: coordinate GEMM failed";ok=false;break;}
+            if(balance_coordinates)balance_factors<<<(S*c.rank+255)/256,256,0,cs>>>(a,b,eval,c.rank);
             size_t ar=size_t(c.sealed)*S,br=size_t(c.sealed)*c.rank;
             quant_rows<<<S,256,0,cs>>>(a,(side?c.av:c.ak)+ar*c.rank,(__half*)(side?c.sav:c.sak)+ar,S,c.rank);
             quant_rows<<<c.rank,256,0,cs>>>(b,(side?c.bv:c.bk)+br*D,(__half*)(side?c.sbv:c.sbk)+br,c.rank,D);
         }
+        if(ok)ok=checked(hipGetLastError(),err);
         if(ok)ok=checked(hipStreamSynchronize(cs),err);
     }while(false);
     cleanup();
-    if(ok){++c.sealed;c.tail_rows=0;ok=checked(hipMemcpy(c.sealed_device,&c.sealed,sizeof(int),hipMemcpyHostToDevice),err);}
+    if(ok){
+        c.tail_start+=rows;++c.sealed;c.tail_rows=0;
+        ok=checked(hipMemcpy(c.starts+c.sealed,&c.tail_start,sizeof(int),hipMemcpyHostToDevice),err)&&
+           checked(hipMemcpy(c.sealed_device,&c.sealed,sizeof(int),hipMemcpyHostToDevice),err);
+    }
     return ok;
 }
 } // namespace strata::kernels
@@ -149,12 +171,14 @@ __global__ void segment_attention(SvdCache c,const float* q,const int32_t* ids,
                                  const int32_t* steps,int cap,float* partial) {
     int head=blockIdx.x,seg=blockIdx.y,row=blockIdx.z,t=threadIdx.x;
     int sealed=*c.sealed_device;
+    if(seg>sealed)return;
+    int start=c.starts[seg],end=seg<sealed?c.starts[seg+1]:start+S;
     int count=steps[row*kStepCount+kStepWidth];
     const int32_t* selected=ids+size_t(row)*cap;
-    int lo=lower_bound_id(selected,count,seg*S);
-    int hi=lower_bound_id(selected,count,(seg+1)*S);
+    int lo=lower_bound_id(selected,count,start);
+    int hi=lower_bound_id(selected,count,end);
     float* result=partial+((size_t(row)*H+head)*(c.segments+1)+seg)*(HD+2);
-    if(lo==hi||seg>sealed){if(t==0){result[HD]=-INFINITY;result[HD+1]=0;}result[t]=0;return;}
+    if(lo==hi){if(t==0){result[HD]=-INFINITY;result[HD+1]=0;}result[t]=0;return;}
     __shared__ float query[HD],latent_q[256],latent_v[256],red[256];
     // QSA's maximum selected width is the top-k budget plus exact microblock tail.
     __shared__ float prob[4096];
@@ -170,10 +194,11 @@ __global__ void segment_attention(SvdCache c,const float* q,const int32_t* ids,
     __syncthreads();
     float maximum=-INFINITY;
     for(int j=lo+t;j<hi;j+=256){
-        int token=selected[j],local=token-seg*S;
+        int token=selected[j],local=token-start;
+        size_t coord=size_t(seg)*S+local;
         float score=0;
         if(tail){for(int d=0;d<HD;++d)score+=query[d]*__half2float(((__half*)c.tail_k)[local*D+group*HD+d]);}
-        else {for(int r=0;r<c.rank;++r)score+=latent_q[r]*float(c.ak[size_t(token)*c.rank+r]);score*=__half2float(((__half*)c.sak)[token]);}
+        else {for(int r=0;r<c.rank;++r)score+=latent_q[r]*float(c.ak[coord*c.rank+r]);score*=__half2float(((__half*)c.sak)[coord]);}
         score*=.0625f; // 1/sqrt(256), never 1/sqrt(rank).
         prob[j-lo]=score;maximum=fmaxf(maximum,score);
     }
@@ -185,23 +210,23 @@ __global__ void segment_attention(SvdCache c,const float* q,const int32_t* ids,
     for(int d=128;d;d/=2){if(t<d)red[t]+=red[t+d];__syncthreads();}
     if(t==0){result[HD]=maximum;result[HD+1]=red[0];}
     if(!tail){
-        if(t<c.rank){float value=0;for(int j=lo;j<hi;++j){int token=selected[j];value+=prob[j-lo]*float(c.av[size_t(token)*c.rank+t])*__half2float(((__half*)c.sav)[token]);}latent_v[t]=value;}
+        if(t<c.rank){float value=0;for(int j=lo;j<hi;++j){size_t coord=size_t(seg)*S+selected[j]-start;value+=prob[j-lo]*float(c.av[coord*c.rank+t])*__half2float(((__half*)c.sav)[coord]);}latent_v[t]=value;}
         __syncthreads();
         float value=0;
         for(int r=0;r<c.rank;++r)value+=latent_v[r]*float(c.bv[(size_t(seg)*c.rank+r)*D+group*HD+t])*__half2float(((__half*)c.sbv)[seg*c.rank+r]);
         result[t]=value;
     }else{
-        float value=0;for(int j=lo;j<hi;++j)value+=prob[j-lo]*__half2float(((__half*)c.tail_v)[(selected[j]-seg*S)*D+group*HD+t]);
+        float value=0;for(int j=lo;j<hi;++j)value+=prob[j-lo]*__half2float(((__half*)c.tail_v)[(selected[j]-start)*D+group*HD+t]);
         result[t]=value;
     }
 }
-__global__ void merge_segments(const float* partial,float* out,int segments) {
+__global__ void merge_segments(const float* partial,float* out,int segments,const int* sealed) {
     int head=blockIdx.x,row=blockIdx.y,t=threadIdx.x;
     const float* base=partial+(size_t(row)*H+head)*segments*(HD+2);
     float maximum=-INFINITY;
-    for(int s=0;s<segments;++s) maximum=fmaxf(maximum,base[s*(HD+2)+HD]);
+    for(int s=0;s<=*sealed;++s) maximum=fmaxf(maximum,base[s*(HD+2)+HD]);
     float value=0,mass=0;
-    for(int s=0;s<segments;++s){const float* p=base+s*(HD+2);float weight=p[HD+1]>0?expf(p[HD]-maximum):0;value+=weight*p[t];mass+=weight*p[HD+1];}
+    for(int s=0;s<=*sealed;++s){const float* p=base+s*(HD+2);float weight=p[HD+1]>0?expf(p[HD]-maximum):0;value+=weight*p[t];mass+=weight*p[HD+1];}
     out[(size_t(row)*H+head)*HD+t]=mass>0?value/mass:0;
 }
 }
@@ -215,7 +240,7 @@ bool svd_attend(const SvdCache& c,const float* q,const int32_t* ids,const int32_
     for(int first=0;first<queries;first+=batch){
         int n=std::min(batch,queries-first);
         segment_attention<<<dim3(H,c.segments+1,n),256,0,cs>>>(c,q+size_t(first)*H*HD,ids+size_t(first)*cap,steps+first*kStepCount,cap,partial);
-        merge_segments<<<dim3(H,n),256,0,cs>>>(partial,out+size_t(first)*H*HD,c.segments+1);
+        merge_segments<<<dim3(H,n),256,0,cs>>>(partial,out+size_t(first)*H*HD,c.segments+1,c.sealed_device);
     }
     return checked(hipGetLastError(),err);
 }

@@ -3,11 +3,20 @@
   "tokens": 1048576,
   "indexer_bytes": 1610625024,
   "rope_table_bytes": 268435456,
+  "gdn_state_bytes": 117669888,
+  "page_table_bytes": 12582912,
   "modes": [
     {
       "mode": "svd-int8-12.5",
       "rank": 111,
       "main_capacity_bytes": 3194277888,
+      "exact_tails_bytes": 100663296,
+      "shared_attention_scratch_bytes": 50923008
+    },
+    {
+      "mode": "svd-int8-16",
+      "rank": 143,
+      "main_capacity_bytes": 4100640768,
       "exact_tails_bytes": 100663296,
       "shared_attention_scratch_bytes": 50923008
     },

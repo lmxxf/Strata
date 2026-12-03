@@ -12,7 +12,8 @@ using namespace strata::kernels;
 void check(hipError_t e){if(e!=hipSuccess)throw std::runtime_error(hipGetErrorString(e));}
 template<class T>T* upload(const std::vector<T>& x){T* p=nullptr;check(hipMalloc((void**)&p,x.size()*sizeof(T)));check(hipMemcpy(p,x.data(),x.size()*sizeof(T),hipMemcpyHostToDevice));return p;}
 template<class T>std::vector<T> download(T* p,size_t n){std::vector<T>x(n);check(hipMemcpy(x.data(),p,n*sizeof(T),hipMemcpyDeviceToHost));return x;}
-int main(){try{
+int main(int argc,char**){try{
+    svd_set_balance(argc>1);
     std::string err; SvdCache c;
     if(!svd_cache_init(c,1048576,.125,err))throw std::runtime_error(err);
     std::mt19937 rng(42);std::normal_distribution<float> normal;
@@ -45,26 +46,46 @@ int main(){try{
     check(hipStreamSynchronize(stream));
     auto captured=download(out,NQ*24*256);
     if(actual!=captured)throw std::runtime_error("graph replay differs");
-    check(hipGraphExecDestroy(executable));check(hipGraphDestroy(graph));check(hipStreamDestroy(stream));
-    auto ak=download(c.ak,8192*c.rank),av=download(c.av,8192*c.rank);
-    auto bk=download(c.bk,2*c.rank*512),bv=download(c.bv,2*c.rank*512);
-    auto sak=download((__half*)c.sak,8192),sav=download((__half*)c.sav,8192);
-    auto sbk=download((__half*)c.sbk,2*c.rank),sbv=download((__half*)c.sbv,2*c.rank);
+    auto oracle=[&](){
+    auto ak=download(c.ak,size_t(c.sealed)*4096*c.rank),av=download(c.av,size_t(c.sealed)*4096*c.rank);
+    auto bk=download(c.bk,size_t(c.sealed)*c.rank*512),bv=download(c.bv,size_t(c.sealed)*c.rank*512);
+    auto sak=download((__half*)c.sak,size_t(c.sealed)*4096),sav=download((__half*)c.sav,size_t(c.sealed)*4096);
+    auto sbk=download((__half*)c.sbk,size_t(c.sealed)*c.rank),sbv=download((__half*)c.sbv,size_t(c.sealed)*c.rank);
+    auto boundaries=download(c.starts,c.sealed+1);
+    double coordinate_energy=0;for(size_t i=0;i<ak.size();++i){double x=ak[i]*__half2float(sak[i/c.rank]);coordinate_energy+=x*x;}
+    if(!std::isfinite(coordinate_energy)||coordinate_energy<100)throw std::runtime_error("invalid/zero SVD coordinates");
     double max_error=0;
     for(int row=0;row<NQ;++row)for(int h=0;h<24;++h){int group=h/12;std::vector<double>logits(ids.size()),values(ids.size()*256);
-        for(size_t j=0;j<ids.size();++j){int tok=ids[j],seg=tok/4096;double dot=0;
+        for(size_t j=0;j<ids.size();++j){int tok=ids[j],seg=int(std::upper_bound(boundaries.begin(),boundaries.end(),tok)-boundaries.begin())-1;
+            size_t coord=size_t(seg)*4096+tok-boundaries[seg];double dot=0;
             for(int d=0;d<256;++d){double k=0,v=0;
-                if(seg<2){for(int r=0;r<c.rank;++r){int bi=(seg*c.rank+r)*512+group*256+d;
-                    k+=double(ak[tok*c.rank+r])*__half2float(sak[tok])*bk[bi]*__half2float(sbk[seg*c.rank+r]);
-                    v+=double(av[tok*c.rank+r])*__half2float(sav[tok])*bv[bi]*__half2float(sbv[seg*c.rank+r]);}}
-                else{k=__half2float(__float2half(tk[(tok-8192)*512+group*256+d]));v=__half2float(__float2half(tv[(tok-8192)*512+group*256+d]));}
+                if(seg<c.sealed){for(int r=0;r<c.rank;++r){int bi=(seg*c.rank+r)*512+group*256+d;
+                    k+=double(ak[coord*c.rank+r])*__half2float(sak[coord])*bk[bi]*__half2float(sbk[seg*c.rank+r]);
+                    v+=double(av[coord*c.rank+r])*__half2float(sav[coord])*bv[bi]*__half2float(sbv[seg*c.rank+r]);}}
+                else{k=__half2float(__float2half(tk[(tok-c.tail_start)*512+group*256+d]));v=__half2float(__float2half(tv[(tok-c.tail_start)*512+group*256+d]));}
                 dot+=q[(row*24+h)*256+d]*k;values[j*256+d]=v;
             }logits[j]=dot/16;
         }
         double peak=*std::max_element(logits.begin(),logits.end()),mass=0;for(auto&x:logits){x=std::exp(x-peak);mass+=x;}
-        for(int d=0;d<256;++d){double expected=0;for(size_t j=0;j<ids.size();++j)expected+=logits[j]*values[j*256+d]/mass;max_error=std::max(max_error,std::abs(expected-actual[(row*24+h)*256+d]));}
+        for(int d=0;d<256;++d){double expected=0;for(size_t j=0;j<ids.size();++j)expected+=logits[j]*values[j*256+d]/mass;if(!std::isfinite(expected)||!std::isfinite(actual[(row*24+h)*256+d]))throw std::runtime_error("nonfinite attention");max_error=std::max(max_error,std::abs(expected-actual[(row*24+h)*256+d]));}
     }
+    return max_error;
+    };
+    double max_error=oracle();
     std::printf("{\"rank\":%d,\"segments\":%d,\"tail\":%d,\"max_abs_error\":%.9g,\"passed\":%s}\n",c.rank,c.sealed,c.tail_rows,max_error,max_error<1e-4?"true":"false");
+    // Seal an incomplete document, then append question tokens at an unaligned
+    // absolute position. Replay a graph captured BEFORE this boundary existed.
+    if(!svd_seal(c,nullptr,err))throw std::runtime_error(err);
+    if(c.tail_start!=8209||c.sealed!=3)throw std::runtime_error("partial seal boundary mismatch");
+    tk=random(3*512);tv=random(3*512);check(hipFree(dk));check(hipFree(dv));dk=upload(tk);dv=upload(tv);
+    if(!svd_append(c,dk,dv,3,nullptr,err))throw std::runtime_error(err);
+    ids[10]=8208;ids[11]=8211;all_ids.clear();
+    for(int row=0;row<NQ;++row)all_ids.insert(all_ids.end(),ids.begin(),ids.end());
+    check(hipMemcpy(di,all_ids.data(),all_ids.size()*4,hipMemcpyHostToDevice));
+    check(hipGraphLaunch(executable,stream));check(hipStreamSynchronize(stream));actual=download(out,NQ*24*256);
+    double partial_error=oracle();max_error=std::max(max_error,partial_error);
+    std::printf("{\"test\":\"partial_document_seal_graph_replay\",\"tail_start\":%d,\"max_abs_error\":%.9g,\"passed\":%s}\n",c.tail_start,partial_error,partial_error<1e-4?"true":"false");
+    check(hipGraphExecDestroy(executable));check(hipGraphDestroy(graph));check(hipStreamDestroy(stream));
     // Synthetic 1M attention timing: clone a sealed factor pair to all segments,
     // select 2048 uniformly spread cells. This is NOT a model accuracy result.
     if(c.segments==256){
@@ -79,6 +100,8 @@ int main(){try{
             check(hipMemcpy(c.sbk+br,c.sbk,c.rank*2,hipMemcpyDeviceToDevice));
             check(hipMemcpy(c.sbv+br,c.sbv,c.rank*2,hipMemcpyDeviceToDevice));
         }
+        std::vector<int> starts(c.segments+2);for(int i=0;i<(int)starts.size();++i)starts[i]=i*4096;
+        check(hipMemcpy(c.starts,starts.data(),starts.size()*sizeof(int),hipMemcpyHostToDevice));
         c.sealed=256;check(hipMemcpy(c.sealed_device,&c.sealed,sizeof(int),hipMemcpyHostToDevice));
         std::vector<int32_t>spread;
         for(int row=0;row<NQ;++row)for(int i=0;i<2048;++i)spread.push_back(i*512);

@@ -2331,6 +2331,11 @@ struct MoeBufs { size_t gu, h, xq, hq; };
 // `tail` (>= 0, fused only): the MMQ rows a chunk below the floor may bring, in tokens (a lent layout sized for its
 // segment's own last chunk, loan_rules.hpp); -1: stream_all_min() - 1, as the start-up layout.
 MoeBufs moe_bufs(size_t T, int64_t n_expert, bool fused, int64_t tail = -1) {
+#if defined(STRATA_HAVE_SVD_INT8)
+    // Immutable boundaries can split an otherwise large chunk at any position.
+    // Price and allocate enough staged scratch for every sub-floor remainder.
+    if(strata::kernels::svd_budget()>0) tail=-1;
+#endif
     if (!fused && pf_group_scratch()) {   // GU, H, Hq: one group's rows (Xq keeps every row: gate/up reads the layer's)
         const size_t gc = (size_t) group_cap_rows(T, n_expert);
         return {gc * kFF2, gc * kFF, mmq::q8_bytes((int64_t) (T * K), N), mmq::q8_bytes((int64_t) gc, kFF)};
@@ -2922,6 +2927,9 @@ bool Prefill::carve(size_t T, void* alloc) {
 
 bool Prefill::relayout(int64_t chunk, void* borrow, uint64_t borrow_bytes, std::string& err, int64_t tail) {
     Impl& m = *impl_;
+#if defined(STRATA_HAVE_SVD_INT8)
+    if(strata::kernels::svd_budget()>0)tail=-1;
+#endif
     m.tail_req = tail;   // read by carve (a failure leaves the layout unusable as before; the caller ends the request)
     if (m.borrow_spill) {
         err = "prefill: a hybrid borrowed/owned layout cannot be changed between requests";
@@ -4332,10 +4340,11 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                            (ss.ple.w.key_bf16 != nullptr || ss.ple.w.key_native_data != nullptr) &&
                            m.region_bytes / ((uint64_t) (3 * strata::kernels::NG_HC_DIM + N + 4) * 4 + (uint64_t) N * 2 + 4096) >= 64;
     const int32_t prev0[2] = {prev[0], prev[1]};
-    auto chunk_rows = [C,pos0](int64_t c0,int64_t remaining) {
+    const int64_t svd_origin=ss.qsa_states[ss.qsa_primary()].svd.tail_start;
+    auto chunk_rows = [C,pos0,svd_origin](int64_t c0,int64_t remaining) {
         int64_t count=std::min(C,remaining);
 #if defined(STRATA_HAVE_SVD_INT8)
-        if(strata::kernels::svd_budget()>0) count=std::min<int64_t>(count,4096-(pos0+c0)%4096);
+        if(strata::kernels::svd_budget()>0) count=std::min<int64_t>(count,4096-(pos0+c0-svd_origin)%4096);
 #endif
         return count;
     };
@@ -5284,7 +5293,7 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     const strata::kernels::KvHostPools* host_w = host_by_dma ? nullptr : &st.host;
 #if defined(STRATA_HAVE_SVD_INT8)
                     if(st.kv_svd) {
-                        st.svd.tail_rows=int(p0%4096);
+                        st.svd.tail_rows=int(p0-st.svd.tail_start);
                         if(!strata::kernels::svd_append(st.svd,m.Kc,m.Vc,(int)T,m.cs,err)) return false;
                     } else
 #endif

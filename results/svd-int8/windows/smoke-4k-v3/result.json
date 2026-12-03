@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "kv": "svd-int8",
+  "budget": 0.1875,
+  "rope": "none",
+  "context_capacity": 8192,
+  "engine_sha256": "c97a8b49917056def3097f7e9cce3df2f25473aa441d995ceadce09cb090d96b",
+  "startup_seconds": 17.58854599998449,
+  "error": "ERR fatal GPU error: prefill gate_attn: invalid kernel file",
+  "returncode": null
+}

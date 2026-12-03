@@ -15,6 +15,21 @@ class Contract(unittest.TestCase):
             self.assertLessEqual(ref.storage_bytes(4096,512,r),fraction*2*4096*512)
             self.assertGreater(ref.storage_bytes(4096,512,r+1),fraction*2*4096*512)
 
+    def test_singular_value_transfer_preserves_product_and_small_coordinates(self):
+        rng=np.random.default_rng(7)
+        u=np.linalg.qr(rng.normal(size=(64,8)))[0]
+        b=np.linalg.qr(rng.normal(size=(32,8)))[0].T
+        sigma=np.geomspace(1e4,1,8)
+        a=u*sigma
+        np.testing.assert_allclose(a@b,u@(sigma[:,None]*b),atol=1e-10,rtol=1e-10)
+        raw=ref.dequantize(ref.quantize_rows(a))
+        balanced=ref.dequantize(ref.quantize_rows(u))*sigma
+        # This only asserts protection of small coordinates, not lower total MSE
+        # or improved model answers (those require the real QA measurements).
+        small_raw=np.mean((raw[:,-2:]-a[:,-2:])**2)
+        small_balanced=np.mean((balanced[:,-2:]-a[:,-2:])**2)
+        self.assertLess(small_balanced,small_raw/10)
+
     def test_sparse_latent_matches_reconstruction_with_distinct_bases_and_tail(self):
         rng=np.random.default_rng(42)
         q=rng.normal(size=(24,8)).astype(np.float32)

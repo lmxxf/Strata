@@ -1,0 +1,5 @@
+INFO logit_bias=1 context=8704 kv=svd-int8 kv_resident=0 expert_slots=5273 experts=24576 expert_cache_mib=6951 expert_slots_primary=5273 expert_cache_primary_mib=6951 spec=2 mtp_max=0 lookup=0 vram_free_mib=1570 cvec=0 arena_mib=20479 pool_workers=15 pcie_frac=0.15 spec_min_p=0.00 conversation_cache_mib=0 conversation_cache_slots=0 conversation_cache_min_free_mib=2560 conversation_cache_min_tokens=0 tail_role_token=-1 vram_elastic=0 prefill_cap=4096 prefill_stages=1 stream_all_min=3072 prefill_pipe=0 engine=0.1.72
+READY 8704 stop hold holdb
+RESUME 0
+PP 4063 8127 4686 867.0
+ERR prefill: a chunk of 33 tokens below the stream floor does not fit the fused layout's tail of 0 tokens

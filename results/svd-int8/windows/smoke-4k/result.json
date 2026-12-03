@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "kv": "svd-int8",
+  "budget": 0.1875,
+  "rope": "none",
+  "context_capacity": 8192,
+  "engine_sha256": "2736ff027bf91b2a036205c3e1edeff1d456fb9a7f6107db2e2df577e1fabba8",
+  "error": "engine exited: None",
+  "returncode": null
+}

@@ -1,8 +1,42 @@
-> **Experimental fork / 实验分支** — Work in progress on joint two-head SVD + INT8
-> KV compression for Qwen3.8-Flash-Next on Windows RX 9070 XT.
-> HIP numerical tests pass; **1M model inference is not yet validated**.
-> See [campaign notes](experiments/svd-int8/README.md), [development history](DevHistory.md)
-> and [recorded results](results/svd-int8/). Build and runtime are both opt-in.
+## 16GB 显存 + 48GB 内存：1M 一键入口（验收进行中）
+
+本 fork 为 **Windows RX 9070 XT / Qwen3.8-Flash-Next Q2_0** 接入分块双头 SVD + INT8
+潜空间 KV 与 YaRN 4× 外推。完整百万词元验收仍在进行，尚不宣称通过。
+
+Windows 三行启动：
+
+```bat
+git clone https://github.com/lmxxf/Strata.git
+cd Strata
+run-1m-16g.bat
+```
+
+Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。首次自动准备依赖、构建引擎、
+断点续传并校验模型、生成 pack。已有权重会复用。需可用的 AMD 显卡驱动；
+首次安装编译工具可能需要系统安装权限，建议准备至少 100 GB 空闲磁盘。
+
+看到 **READY / 服务已就绪** 后，浏览器打开 `http://127.0.0.1:8080`；
+OpenAI 兼容地址为 `http://127.0.0.1:8080/v1`，模型名 `qwen3.8-flash-next-svd-1m`。
+默认仅监听本机，Ctrl+C 停止。本预设为单用户文本推理：MTP 资产自动准备，
+但当前不启用推测解码或持久会话快照。
+
+| 已实测项目 | 结果 |
+|---|---|
+| 4K、18.75% KV | 事实 10/10，逐字背诵 2/2 |
+| 4K、16% KV + 尺度重分配 | 事实 10/10，逐字背诵 2/2 |
+| 32K、16% KV + 尺度重分配 | 事实全对 9/10，逐字背诵 1/2（原始差异保留） |
+| 256K、YaRN / Native | 八位置校验码均 8/8；预填充约 502 / 494 秒 |
+| 512K、YaRN / Native | 八位置校验码均 8/8；预填充约 1505 / 1484 秒 |
+| 1M | 全量输入验收运行中，尚不宣称通过 |
+
+Windows 一键入口已实际返回 `SERVICE_OK`；16% 预设在服务自检时保住 1686 个专家槽位（2.17 GiB）。
+Linux 入口已完成脚本检查，尚未在 Linux AMD 真机验收。
+
+**Experimental fork.** Windows HIP numerical and short-context tests are recorded in
+[results](results/svd-int8/). Full 1M acceptance is still in progress.
+See [development history](DevHistory.md), [architecture](docs/SVD_INT8_1M.md) and [reproduction notes](experiments/svd-int8/README.md).
+
+---
 
 <p align="center">
   <picture>

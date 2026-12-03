@@ -1,0 +1,43 @@
+﻿{
+    "elapsed_seconds":  3.6423178999999997,
+    "response":  {
+                     "id":  "chatcmpl-0126a3d6dde744a282935813",
+                     "object":  "chat.completion",
+                     "created":  1796281123,
+                     "model":  "qwen3.8-flash-next-svd-1m",
+                     "choices":  [
+                                     {
+                                         "index":  0,
+                                         "message":  {
+                                                         "role":  "assistant",
+                                                         "content":  "SERVICE_OK"
+                                                     },
+                                         "finish_reason":  "stop"
+                                     }
+                                 ],
+                     "usage":  {
+                                   "prompt_tokens":  18,
+                                   "completion_tokens":  3,
+                                   "total_tokens":  21,
+                                   "prompt_tokens_details":  {
+                                                                 "cached_tokens":  0
+                                                             },
+                                   "completion_tokens_details":  {
+                                                                     "reasoning_tokens":  0
+                                                                 }
+                               },
+                     "timings":  {
+                                     "cache_n":  0,
+                                     "prompt_n":  18,
+                                     "prompt_ms":  2222.1,
+                                     "prompt_per_token_ms":  123.45,
+                                     "prompt_per_second":  8.1,
+                                     "predicted_n":  3,
+                                     "predicted_ms":  1019.9,
+                                     "predicted_per_token_ms":  339.967,
+                                     "predicted_per_second":  2.9,
+                                     "draft_n":  0,
+                                     "draft_n_accepted":  0
+                                 }
+                 }
+}

@@ -1,0 +1,10 @@
+{
+  "status": "ready",
+  "kv": "int8",
+  "budget": 0.1875,
+  "rope": "none",
+  "context_capacity": 262144,
+  "engine_sha256": "f129bbd59fe6842460a2d48595868fdfaa1e21e0a5273326ac33ececed11f43b",
+  "startup_seconds": 17.50868620001711,
+  "returncode": 0
+}

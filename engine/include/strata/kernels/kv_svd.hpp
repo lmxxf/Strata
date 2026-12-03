@@ -12,11 +12,14 @@ struct SvdCache {
     int* sealed_device = nullptr;
     float* attention_scratch = nullptr; // shared by serial QSA layers, fixed for graph capture
     int tail_rows = 0;
+    int tail_start = 0;
+    int* starts = nullptr; // immutable segment starts, followed by the exact-tail start
     int8_t *ak = nullptr, *av = nullptr, *bk = nullptr, *bv = nullptr;
     uint16_t *sak = nullptr, *sav = nullptr, *sbk = nullptr, *sbv = nullptr;
     uint16_t *tail_k = nullptr, *tail_v = nullptr;
 };
 void svd_set_budget(double fraction);
+void svd_set_balance(bool enabled);
 double svd_budget();
 constexpr int kSvdChunk = 4096;
 constexpr int kSvdWidth = 512;
@@ -34,6 +37,8 @@ void svd_cache_reset(SvdCache& cache);
 void svd_append_step(const SvdCache& cache, const float* k, const float* v, const int32_t* steps, void* stream);
 // A call must not cross a segment boundary. Sealing is a separate, explicitly
 // ordered call AFTER all queries in the chunk have attended to its exact tail.
+// A document boundary may seal a partial tail; unused rows are zero-padded, and
+// absolute segment starts keep subsequent question tokens in a separate tail.
 bool svd_append(SvdCache& cache, const float* k, const float* v, int rows, void* stream, std::string& error);
 bool svd_seal(SvdCache& cache, void* stream, std::string& error);
 // ids are QSA's original token IDs, steps use qsa.hpp's kStepCount/kStepWidth.

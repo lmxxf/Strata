@@ -1,0 +1,175 @@
+"""One-command AMD HIP model preparation and local OpenAI-compatible service."""
+from __future__ import annotations
+import argparse,hashlib,importlib.util,json,os,platform,re,subprocess,sys,time,urllib.request,venv
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+WIN=os.name=='nt'
+STATE=ROOT/'.strata-1m'
+STATE.mkdir(exist_ok=True)
+
+def run(args,**kwargs):
+    print('+ '+subprocess.list2cmdline(list(map(str,args))),flush=True)
+    if 'env' not in kwargs:
+        env=os.environ.copy();env['PATH']=str(Path(sys.executable).parent)+os.pathsep+env.get('PATH','');kwargs['env']=env
+    return subprocess.run(list(map(str,args)),check=True,**kwargs)
+
+def bootstrap():
+    required=('numpy','regex','jinja2','requests','psutil','yaml')
+    if sys.prefix != sys.base_prefix and all(importlib.util.find_spec(m) for m in required):return
+    envdir=ROOT/'.venv-1m';python=envdir/('Scripts/python.exe' if WIN else 'bin/python')
+    if not python.exists():venv.EnvBuilder(with_pip=True).create(envdir)
+    run([python,'-m','pip','install','-r',ROOT/'terminal/requirements.txt'])
+    os.execv(str(python),[str(python),str(Path(__file__).resolve()),*sys.argv[1:]])
+
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('--data-dir',type=Path);p.add_argument('--engine',type=Path)
+p.add_argument('--port',type=int,default=8080);p.add_argument('--prepare-only',action='store_true')
+a=p.parse_args()
+if WIN:
+    lock_dir=Path(os.environ.get('LOCALAPPDATA') or str(Path.home()/'AppData/Local'))/'Strata'
+    lock_dir.mkdir(parents=True,exist_ok=True)
+    try:
+        with (lock_dir/'svd-gpu.lock').open('a+b'):pass
+    except PermissionError:
+        if (STATE/'service-ready.json').exists():
+            try:
+                with urllib.request.urlopen(f'http://127.0.0.1:{a.port}/v1/models',timeout=2) as response:existing=json.load(response)
+                if any(m.get('id')=='qwen3.8-flash-next-svd-1m' for m in existing.get('data',[])):
+                    print(f'An instance is already running: http://127.0.0.1:{a.port}');raise SystemExit(0)
+            except (OSError,ValueError):pass
+        raise SystemExit('Another SVD experiment/service is using the GPU. Stop it before starting this instance.')
+if not WIN and platform.machine().lower() not in ('x86_64','amd64'):raise SystemExit('This HIP preset currently requires x86_64 Linux.')
+bootstrap()
+import psutil
+lab=Path('C:/Strata-Lab')
+data=a.data_dir or Path(os.environ.get('STRATA_1M_DATA_DIR') or (str(lab/'Strata-data') if WIN and (lab/'Strata-data/models/Q2_0').exists() else str(STATE/'data')))
+data=data.resolve();data.mkdir(parents=True,exist_ok=True)
+if psutil.virtual_memory().total < 46*(1<<30):raise SystemExit('This preset requires at least 48 GB installed system memory.')
+if WIN:
+    names=subprocess.check_output(['powershell','-NoProfile','-Command','Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name'],encoding='utf-8',errors='replace')
+    if not any(n in names for n in ('9070','R9700')):raise SystemExit('This preset currently builds for RX 9070 / 9070 XT / R9700 (gfx1201).')
+
+def fingerprint():
+    h=hashlib.sha256()
+    for folder in ('engine','terminal/tools/hip'):
+        for f in sorted((ROOT/folder).rglob('*')):
+            if f.is_file() and (f.suffix in ('.cpp','.c','.cu','.cuh','.hip','.hpp','.h','.inc','.cmake','.py','.json') or f.name=='CMakeLists.txt'):
+                h.update(str(f.relative_to(ROOT)).encode());h.update(f.read_bytes())
+    return h.hexdigest()
+
+def build_engine():
+    if a.engine:return a.engine.resolve()
+    receipt=STATE/'build.json';digest=fingerprint()
+    if receipt.exists():
+        old=json.loads(receipt.read_text(encoding='utf-8'))
+        if old.get('source')==digest and Path(old['engine']).exists() and old.get('engine_sha256')==hashlib.sha256(Path(old['engine']).read_bytes()).hexdigest():return Path(old['engine'])
+    run([sys.executable,'-m','pip','install','cmake','ninja'])
+    env=os.environ.copy()
+    env['PATH']=str(Path(sys.executable).parent)+os.pathsep+env.get('PATH','')
+    env.update(STRATA_HIP_ARCHS='gfx1201',STRATA_NO_VISION='1',STRATA_NO_SPLIT='1',CMAKE_BUILD_PARALLEL_LEVEL='4',STRATA_CMAKE_EXTRA='-DSTRATA_ENABLE_SVD_INT8=ON')
+    if WIN:
+        vswhere=Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)'))/'Microsoft Visual Studio/Installer/vswhere.exe'
+        vs=subprocess.check_output([str(vswhere),'-latest','-products','*','-requires','Microsoft.VisualStudio.Component.VC.Tools.x86.x64','-property','installationPath'],text=True).strip() if vswhere.exists() else ''
+        if not vs:
+            run(['winget','install','--exact','--id','Microsoft.VisualStudio.2022.BuildTools','--silent','--accept-package-agreements','--accept-source-agreements','--override','--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --norestart'])
+        sdk=lab/'Strata/.rocm-win'
+        if sdk.exists():env.update(ROCM_VENV=str(sdk),STRATA_ROCM_KEEP='1')
+        build=STATE/'build'
+        prior=lab/'build-svd/CMakeCache.txt'
+        if ROOT==lab/'Strata-svd' and prior.exists() and 'STRATA_ENABLE_SVD_INT8:BOOL=ON' in prior.read_text(encoding='utf-8'):
+            build=prior.parent # rebuild incrementally from this same source tree
+        env['BUILD_DIR']=str(build);env['DIST_DIR']=str(STATE/'dist')
+        run(['cmd','/c',ROOT/'terminal/tools/hip/build_windows.bat'],env=env)
+        import zipfile
+        with zipfile.ZipFile(STATE/'dist/strata-windows-x64-hip.zip') as z:z.extractall(STATE/'engine')
+        built=STATE/'engine/strata.exe'
+    else:
+        sys.path.insert(0,str(ROOT/'terminal'))
+        spec=importlib.util.spec_from_file_location('strata_setup_1m',ROOT/'terminal/setup.py')
+        setup=importlib.util.module_from_spec(spec);spec.loader.exec_module(setup)
+        rocm,lib_dirs=setup.rocm_root(['gfx1201'])
+        (STATE/'linux-libraries.json').write_text(json.dumps(lib_dirs),encoding='utf-8')
+        compiler=setup.rocm_clang(rocm)
+        if compiler is None:raise SystemExit('ROCm development compiler was not found.')
+        run(['cmake','-S',ROOT/'engine','-B',STATE/'build','-DCMAKE_BUILD_TYPE=Release','-DSTRATA_ENABLE_CUDA=OFF','-DSTRATA_ENABLE_HIP=ON','-DSTRATA_ENABLE_SVD_INT8=ON','-DSTRATA_BUILD_TESTS=OFF','-DSTRATA_BUILD_SPLIT=OFF','-DCMAKE_HIP_ARCHITECTURES=gfx1201',f'-DCMAKE_HIP_COMPILER={compiler}',f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}',f'-DCMAKE_PREFIX_PATH={rocm};'+ ';'.join(str(Path(x).parent) for x in lib_dirs)])
+        run(['cmake','--build',STATE/'build','--target','strata','strata-device','-j','4'])
+        built=STATE/'build/strata'
+    env=os.environ.copy();env['PATH']=str(built.parent/'rocm/bin')+os.pathsep+env.get('PATH','')
+    if not WIN and (STATE/'linux-libraries.json').exists():env['LD_LIBRARY_PATH']=os.pathsep.join(json.loads((STATE/'linux-libraries.json').read_text()))+os.pathsep+env.get('LD_LIBRARY_PATH','')
+    help_result=subprocess.run([str(built),'--help'],capture_output=True,text=True,errors='replace',env=env)
+    if help_result.returncode or '--kv svd-int8' not in help_result.stdout+help_result.stderr:raise SystemExit('The selected engine does not pass the SVD-enabled startup check.')
+    receipt.write_text(json.dumps(dict(source=digest,engine=str(built),engine_sha256=hashlib.sha256(built.read_bytes()).hexdigest()),indent=2),encoding='utf-8')
+    return built
+
+engine=build_engine()
+probe_env=os.environ.copy()
+probe_env['PATH']=str(engine.parent/'rocm/bin')+os.pathsep+probe_env.get('PATH','')
+if not WIN and (STATE/'linux-libraries.json').exists():probe_env['LD_LIBRARY_PATH']=os.pathsep.join(json.loads((STATE/'linux-libraries.json').read_text()))+os.pathsep+probe_env.get('LD_LIBRARY_PATH','')
+device_tool=engine.parent/('strata-device.exe' if WIN else 'strata-device')
+probe=subprocess.run([str(device_tool),'--list-devices'],capture_output=True,text=True,errors='replace',env=probe_env)
+if probe.returncode:raise SystemExit('HIP could not enumerate GPUs. Check the AMD driver.\n'+probe.stderr)
+blocks=re.split(r'(?=^device \d+:)',probe.stdout,flags=re.M)
+choices=[]
+for block in blocks:
+    match=re.search(r'^device (\d+):([^\n]+)\n\s*arch gfx1201, ([0-9.]+) GiB',block)
+    if match and 'cannot run:' not in block and float(match[3])>=15:choices.append((int(match[1]),match[2].strip(),float(match[3])))
+if not choices:raise SystemExit('No supported gfx1201 GPU with at least 16 GB was found.\n'+probe.stdout)
+selected=max(choices,key=lambda x:x[2]);gpu_args=[]
+if os.environ.get('HIP_VISIBLE_DEVICES') or os.environ.get('ROCR_VISIBLE_DEVICES'):
+    if selected[0]!=0:raise SystemExit('The explicit GPU visibility override does not put the supported GPU first. Clear it or select that GPU explicitly.')
+else:gpu_args=['--gpu',str(selected[0])]
+print(f'GPU: {selected[1]} ({selected[2]:.1f} GiB), HIP device {selected[0]}',flush=True)
+models=data/'models/Q2_0';pack=data/'packs/q2_0';campaign=ROOT/'experiments/svd-int8'
+run([sys.executable,campaign/'download_model.py','--output',models,'--human-progress'])
+if not all((pack/x).exists() for x in ('native_experts.txt','tokenizer/vocab.json','campaign-source.json')):
+    run([sys.executable,campaign/'prepare_assets.py','--models',models,'--pack',pack])
+mtp=data/'mtp';mtp.mkdir(exist_ok=True)
+if not (mtp/'mtp-q2_0.gguf').exists():
+    mtp_env=os.environ.copy()
+    source=models/'download-source.json'
+    if source.exists() and 'modelscope.cn' in source.read_text(encoding='utf-8'):mtp_env['STRATA_SOURCE']='modelscope'
+    run([sys.executable,ROOT/'terminal/tools/mtp_fetch.py','fetch','--out',mtp],env=mtp_env)
+    run([sys.executable,ROOT/'terminal/tools/mtp_pack.py','--src',mtp,'--experts','q2_0','--out',mtp/'mtp-q2_0.gguf'])
+if not (mtp/'rt').exists():run([sys.executable,ROOT/'terminal/tools/mtp_rt.py','--gguf',mtp/'mtp-q2_0.gguf','--out',mtp/'rt'])
+print('MTP assets are cached. This SVD preset currently uses exact one-token decoding (no draft proposals).',flush=True)
+ram_budget=max(4,min(32,int(psutil.virtual_memory().available/(1<<30))-6))
+pool_workers=max(1,min(15,(psutil.cpu_count(logical=False) or psutil.cpu_count() or 2)-1))
+args=gpu_args+['--pack',str(pack),'--native',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf'),'--ple-gguf',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf'),'--expert-profile',str(ROOT/'terminal/data/expert-profile.bin'),'--expert-cache','auto','--resident-budget-gib',str(ram_budget),'--prefill','4096','--spec','2','--lookup-max-t','0','--suffix-draft','0','--short-read','0','--max-context','1049088','--kv','svd-int8','--kv-svd-budget','0.16','--kv-svd-balance','--rope-scaling','yarn','--rope-scale','4','--yarn-orig-ctx','262144','--pool-workers',str(pool_workers),'--vram-reserve-mib','512','--adapt-every','0']
+config=dict(exe=str(engine),args=args,cwd=str(ROOT),tokenizer=str(pack/'tokenizer'),model_name='qwen3.8-flash-next-svd-1m',log=str(STATE/'engine.log'),lib_dirs=[str(engine.parent/'rocm/bin')] if WIN else (json.loads((STATE/'linux-libraries.json').read_text()) if (STATE/'linux-libraries.json').exists() else []),port=a.port,backend='hip',env={'STRATA_ROUTE_TAIL_SKIP':'0','STRATA_KVA':'0','STRATA_ROUTE_PRIOR':'0'})
+config_file=STATE/'server.json';config_file.write_text(json.dumps(config,indent=2),encoding='utf-8')
+print(f'Configuration ready. RAM expert budget: {ram_budget} GiB; input 1,048,576 + 512 response capacity.',flush=True)
+if a.prepare_only:raise SystemExit(0)
+ready_file=STATE/'service-ready.json'
+ready_file.unlink(missing_ok=True)
+server=[sys.executable,'-u',str(ROOT/'terminal/serve/server.py'),'--engine','strata','--config',str(config_file),'--port',str(a.port),'--ready-file',str(ready_file)]
+if WIN:
+    command=STATE/'serve.cmd';command.write_text('@echo off\nchcp 65001 >nul\nset "PYTHONUTF8=1"\nset "PYTHONIOENCODING=utf-8"\n'+subprocess.list2cmdline(server)+'\nexit /b %ERRORLEVEL%\n',encoding='utf-8')
+    service_command=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(campaign/'guarded-job.ps1'),'-CommandFile',str(command),'-OutputPrefix',str(STATE/'service')]
+else:service_command=server
+print('Starting model service; please wait for the ready message...',flush=True)
+with (STATE/'service-launch.log').open('a',encoding='utf-8') as launch_log:
+    options=dict(stdout=launch_log,stderr=subprocess.STDOUT)
+    if WIN:options['creationflags']=subprocess.CREATE_NEW_PROCESS_GROUP
+    service=subprocess.Popen(service_command,**options)
+    try:
+        deadline=time.monotonic()+600
+        while True:
+            if service.poll() is not None:raise RuntimeError(f'Service exited ({service.returncode}); see {STATE}/service*.txt and engine.log')
+            try:
+                if not ready_file.exists():raise OSError('API is not bound yet')
+                with urllib.request.urlopen(f'http://127.0.0.1:{a.port}/v1/models',timeout=2) as response:models_ready=json.load(response)
+                if any(m.get('id')=='qwen3.8-flash-next-svd-1m' and m.get('status',{}).get('value')=='loaded' for m in models_ready.get('data',[])):break
+            except (OSError,ValueError):pass
+            if time.monotonic()>deadline:raise TimeoutError(f'Model startup timed out; see {STATE}/engine.log')
+            time.sleep(1)
+        print(f'READY / 服务已就绪\n浏览器: http://127.0.0.1:{a.port}\nOpenAI API: http://127.0.0.1:{a.port}/v1\nModel: qwen3.8-flash-next-svd-1m\nPress Ctrl+C to stop.',flush=True)
+        code=service.wait()
+        if code:raise RuntimeError(f'Service stopped ({code}); see {STATE}/service.guard-error.txt and engine.log')
+    except KeyboardInterrupt:
+        print('Stopping this service...',flush=True)
+    finally:
+        if service.poll() is None:
+            if WIN:(STATE/'service.stop').write_text('stop',encoding='ascii')
+            else:service.terminate()
+            try:service.wait(timeout=30)
+            except subprocess.TimeoutExpired:service.kill();service.wait()

@@ -171,7 +171,7 @@ def main() -> int:
     kp.mkdir()
     kpack_src = a.rocm / ".kpack"
     for arch in archs:
-        for k in KPACKS:
+        for k in KPACKS + (("solver_lib",) if "hipsolver.dll" in need else ()):
             f = kpack_src / f"{k}_{arch}.kpack"
             if not f.exists():
                 sys.exit(f"missing {f}: install the rocm-sdk-device-{arch} wheel and run rocm-sdk init")

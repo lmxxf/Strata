@@ -795,6 +795,7 @@ struct Options {
     /// scalings.  Precedence: an EXPLICIT flag over the model file's rope keys over the struct defaults -
     /// `none` and `1` are explicit values (the opt-outs), the absent flag is not.
     double kv_svd_budget = 0.1875;
+    bool kv_svd_balance = false;
     std::string rope_scaling;           ///< --rope-scaling none|linear|yarn (llama.cpp's names); empty = the flag is absent
     double rope_scale = 0;              ///< --rope-scale F: the extension factor; 0 = the flag is absent (the model file's, else 1 = off)
     double rope_freq_base = 0;          ///< --rope-freq-base N: 0 = the model's (1e7)
@@ -4027,6 +4028,7 @@ int main(int argc, char** argv) {
         else if (a == "--ple-delay-us") o.ple_delay_us = std::atof(next("--ple-delay-us"));
         else if (a == "--ple-sync-submit") o.ple_sync_submit = true;
         else if (a == "--kv") o.kv = next("--kv");
+        else if (a == "--kv-svd-balance") o.kv_svd_balance = true;
         else if (a == "--kv-svd-budget") o.kv_svd_budget = std::atof(next("--kv-svd-budget"));
         else if (a == "--kv-resident") o.kv_resident = std::atoll(next("--kv-resident"));
         else if (a == "--kv-grow") o.kv_grow = true;
@@ -5148,9 +5150,10 @@ int main(int argc, char** argv) {
     if(o.kv == "svd-int8") {
 #if defined(STRATA_HAVE_SVD_INT8)
         if(!std::isfinite(o.kv_svd_budget) || o.kv_svd_budget<0.0625 || o.kv_svd_budget>0.25 ||
-           o.kv_resident || o.kv_grow || o.spec || o.batch || o.no_capture || multi_gpu) {
+           o.kv_resident || o.kv_grow || o.spec > 2 || !o.mtp.empty() || o.batch || o.no_capture || multi_gpu) {
             std::fprintf(stderr,"SVD INT8: budget must be [0.0625,0.25]; streaming, elastic KV, speculation, batching, multi-GPU and no-capture unsupported\n");return 2;
         }
+        o.spec=2; // Native pack requires a two-row capacity; no drafts are enabled.
         o.lookup_max_t=0;o.suffix_draft=0;
         o.short_read=0;o.short_read_set=true;
         // Keep only the live exact-prefix continuation. Serialized snapshots do not
@@ -5158,6 +5161,7 @@ int main(int argc, char** argv) {
         o.prompt_cache=1;o.prompt_cache_every=0;o.prompt_cache_root=0;
         o.turn_token=-1;o.conversation_cache_mib=0;o.conversation_cache_slots=0;
         strata::kernels::svd_set_budget(o.kv_svd_budget);
+        strata::kernels::svd_set_balance(o.kv_svd_balance);
         std::fprintf(stderr,"strata SVD INT8: experimental HIP path, budget=%.6f rank=%d chunk=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget));
 #else
         std::fprintf(stderr,"SVD INT8 requires a HIP build with STRATA_ENABLE_SVD_INT8=ON\n");return 2;
@@ -11337,11 +11341,13 @@ int main(int argc, char** argv) {
     static const strata::prefill::equal_cut::Cut equal_cut_one = strata::prefill::equal_cut::pick(std::getenv("STRATA_PREFILL_EQUAL"), true);
     static const strata::prefill::equal_cut::Cut equal_cut_split = strata::prefill::equal_cut::pick(std::getenv("STRATA_PREFILL_EQUAL"), false);
     auto equal_chunk = [&](int64_t tokens, int64_t max_chunk, bool one_gpu) -> int64_t {
+        if(o.kv=="svd-int8")return request_chunk(tokens,std::min<int64_t>(max_chunk,4096));
         return strata::prefill::equal_cut::chunk(one_gpu ? equal_cut_one : equal_cut_split, tokens, max_chunk,
                                                  strata::prefill::Prefill::stream_all_min_tokens());
     };
     // #2824: as below; a prompt with no host plan takes the cut above
     auto planned_chunk = [&](int64_t tokens, int64_t cap, int64_t plan, bool one_gpu) -> int64_t {
+        if(o.kv=="svd-int8")return equal_chunk(tokens,plan>0?std::min(cap,plan):cap,one_gpu);
         if (plan <= 0 || plan >= cap || tokens <= 0) return equal_chunk(tokens, cap, one_gpu);
         return strata::program::prefill_plan::balanced_chunk(tokens, cap, plan);
     };
@@ -11355,6 +11361,7 @@ int main(int argc, char** argv) {
     // STRATA_SPLIT_SMALL_OWN uses it too.  The chunk geometry changes the rounding, so it is off by default.
     static const bool equal_chunks = [] { const char* e = std::getenv("STRATA_PREFILL_EQUAL"); return e != nullptr && e[0] == '1'; }();
     auto equal_chunk = [&](int64_t tokens, int64_t max_chunk) -> int64_t {
+        if(o.kv=="svd-int8")return request_chunk(tokens,std::min<int64_t>(max_chunk,4096));
         const int64_t plain = request_chunk(tokens, max_chunk);
         if (!equal_chunks || tokens <= 0 || max_chunk <= 0) return plain;
         const int64_t n = tokens / max_chunk + (tokens % max_chunk != 0);
@@ -11369,6 +11376,7 @@ int main(int argc, char** argv) {
     // page cache cannot thrash, and splitting it would only add a pass); a longer one reads in n = ceil(tokens / plan) chunks of
     // EQUAL size (no tiny tail), at most `cap`.
     auto planned_chunk = [&](int64_t tokens, int64_t cap, int64_t plan) -> int64_t {
+        if(o.kv=="svd-int8")return equal_chunk(tokens,plan>0?std::min(cap,plan):cap);
         if (plan <= 0 || plan >= cap || tokens <= 0) return equal_chunk(tokens, cap);
         return strata::program::prefill_plan::balanced_chunk(tokens, cap, plan);
     };
@@ -16515,7 +16523,7 @@ int main(int argc, char** argv) {
                 const float prior = strata::route_prior_resolve(std::getenv("STRATA_ROUTE_PRIOR"), false, false, 0.0);
                 return !strata::window_warm_on(std::getenv("STRATA_WINDOW_WARM"), prior);
             }();
-            if (!warm_off && o.spec >= 2 && n_stages == 1 && o.batch <= 0) {
+            if (o.kv != "svd-int8" && !warm_off && o.spec >= 2 && n_stages == 1 && o.batch <= 0) {
                 const Clock::time_point w0 = Clock::now();
                 std::vector<int32_t> wtok((size_t) o.spec, 1), wout((size_t) o.spec + 1, 0);
                 std::string werr, wlist;
@@ -18592,6 +18600,19 @@ int main(int argc, char** argv) {
             } else if (!next_line(line)) {
                 break;
             }
+#if defined(STRATA_HAVE_SVD_INT8)
+            if(line=="SEAL") {
+                if(o.kv!="svd-int8"){std::printf("ERR SEAL needs --kv svd-int8\n");std::fflush(stdout);continue;}
+                cudaDeviceSynchronize();
+                bool ok=true;std::string seal_error;
+                for(int64_t j=0;j<ss.qsa_alloc && ok;++j){
+                    auto& cache=ss.qsa_states[ss.qsa_ord0+j].svd;
+                    if(cache.tail_rows>0)ok=strata::kernels::svd_seal(cache,nullptr,seal_error);
+                }
+                if(!ok){std::printf("ERR %s\n",seal_error.c_str());std::fflush(stdout);return 1;}
+                std::printf("SEALED %d\n",ss.qsa_states[ss.qsa_primary()].svd.tail_start);std::fflush(stdout);continue;
+            }
+#endif
             // --batch: BSTOP <slot> ends that slot at its next batch window; BGEN <slot> <max_new> ... reads the
             // request's prompt and first token as a GEN 1, then continues it in that slot
             if (line.rfind("BSTOP ", 0) == 0) {

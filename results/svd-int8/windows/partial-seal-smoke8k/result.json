@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-12-03T07:29:57.461728+00:00",
+  "status": "failed",
+  "kv": "svd-int8",
+  "budget": 0.16,
+  "rope": "none",
+  "context_capacity": 8704,
+  "engine_sha256": "0bd139ba86fbb19027970bbb5ba51df12d2361aa2f465d38a81f476ec386b5bc",
+  "engine_pid": 27156,
+  "startup_seconds": 19.199051700008567,
+  "error": "ERR prefill: a chunk of 33 tokens below the stream floor does not fit the fused layout's tail of 0 tokens",
+  "returncode": null,
+  "finished_at": "2026-12-03T07:30:22.461030+00:00"
+}

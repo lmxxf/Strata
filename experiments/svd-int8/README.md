@@ -29,11 +29,10 @@ magnitude convention; it is not the previous 27B engine's whole-logit convention
 `make_inputs.py --gguf MODEL --tokens 1048576 --output INPUT_DIR` writes generated
 large inputs outside version control. The document contains 1048510 tokens and the
 question/chat suffix 66. Fully completed blocks seal before the question; the 4030
-remaining document tokens stay exact. Send `GEN 0 prefill=1 <document IDs>,<sentinel>`
-first: upstream's prefill-only command consumes all but the final sentinel. Only
-after DONE send `GEN 192 temperature=0 <document IDs>,<question IDs>`. Require the
-second command's cached-prefix count to equal the document length. This protocol
-must be tested on the real model before reporting blind end-to-end success.
+remaining document tokens are explicitly sealed by `SEAL` before the question. Send `GEN 0 prefill=1 <document IDs>,<sentinel>`
+first: upstream's prefill-only command consumes all but the final sentinel. Send `SEAL` after DONE and require `SEALED <document length>`. Only
+then send `GEN 192 temperature=0 <document IDs>,<question IDs>`. Require the
+second command's cached-prefix count to equal the document length. Each result records the seal boundary and elapsed seal time; incomplete runs cannot be scored as successful.
 
 `memory_plan.py` prints theoretical storage, never measured allocation.
 `guarded-job.ps1` launches a command file and records RAM/process/GPU counters.

@@ -1,0 +1,11 @@
+INFO logit_bias=1 context=8192 kv=svd-int8 kv_resident=0 expert_slots=4815 experts=24576 expert_cache_mib=6347 expert_slots_primary=4815 expert_cache_primary_mib=6347 spec=2 mtp_max=0 lookup=0 vram_free_mib=1652 cvec=0 arena_mib=20479 pool_workers=15 pcie_frac=0.15 spec_min_p=0.00 conversation_cache_mib=0 conversation_cache_slots=0 conversation_cache_min_free_mib=2560 conversation_cache_min_tokens=0 tail_role_token=-1 vram_elastic=0 prefill_cap=512 prefill_stages=1 stream_all_min=3072 prefill_pipe=0 engine=0.1.72
+READY 8192 stop hold holdb
+RESUME 0
+PP 512 4097 2078 246.4
+PP 1024 4097 4540 225.6
+PP 1536 4097 6908 222.3
+PP 2048 4097 9449 216.7
+PP 2560 4097 11591 220.9
+PP 3072 4097 13880 221.3
+PP 3584 4097 16252 220.5
+ERR fatal GPU error: prefill gate_attn: invalid kernel file

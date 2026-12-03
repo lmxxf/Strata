@@ -803,7 +803,7 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
     for (int64_t j=0;j<s.qsa_alloc;++j) {
         auto& st=s.qsa_states[s.qsa_ord0+j];
         if(st.kv_svd) {
-            st.svd.tail_rows=int(pos%strata::kernels::kSvdChunk)+1;
+            st.svd.tail_rows=int(pos-st.svd.tail_start)+1;
             if(st.svd.tail_rows==strata::kernels::kSvdChunk && !strata::kernels::svd_seal(st.svd,stream,err)) return false;
         }
     }

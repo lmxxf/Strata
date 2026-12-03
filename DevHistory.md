@@ -109,3 +109,113 @@ The first 37,623,740,192-byte GGUF passed SHA256 verification on the source host
 its transfer is in progress. The second shard is still downloading. Target preparation
 waits for both verified filenames, rechecks both hashes on Windows, then creates the
 native pack. No model-level result exists yet.
+
+## 2026-12-03 afternoon — native model integration and blind acceptance
+
+Both GGUF shards were verified again on Windows. The native pack was rebuilt:
+1079 tensors, 303 native tensors, 1.38 GiB dense arena. Existing MTP and profile
+assets were preserved. The profile in the repository and the earlier laboratory
+profile have the same SHA256.
+
+### Integration fixes / 接入修复
+
+- Native packs require a verifier capacity of at least two rows. The SVD preset
+  uses `--spec 2` for that capacity, but disables draft sources and only executes
+  one-token windows. It also disables the two-row startup warm-up.
+- Input manifests explicitly use UTF-8 on Windows.
+- The process guardian now resolves child ancestry when a GPU process appears
+  between snapshots, handles processes that exit during inspection, records its
+  own errors, and uses an exclusive per-user GPU lock. It never terminates another
+  application's process. A stop file terminates only this experiment's tree.
+- The solver DLLs alone were insufficient: upstream packaging omitted
+  `solver_lib_gfx1201.kpack`. The first sealed block failed with `invalid kernel
+  file`. Packaging now includes that archive when hipSOLVER is linked. Packaged
+  numerical tests pass after this fix; launch-error checks were added to sealing.
+- An explicit `SEAL` protocol command closes an incomplete document before the
+  question arrives. Absolute segment starts replace the implicit `segment*4096`
+  assumption. A graph captured before an unaligned boundary continues correctly.
+- Upstream balanced prompt chunks could create a 33-token fragment at an immutable
+  boundary without allocating staged-tail scratch. SVD mode keeps boundary-aware
+  cuts and prices enough tail scratch; the 8126-token partial-document smoke test
+  then completed with all eight codes correct.
+
+CPU numerical contracts: 3 passed. HIP tests cover nine queries, a 1M-capacity pool,
+actual INT8 factors, nonzero/finite coordinates, partial-document sealing, and graph
+replay across a changed boundary. Maximum error against reconstruction of the same
+quantized factors was below 9e-7 in the recorded tests.
+
+### Quantization and short-context results / 量化与短文实测
+
+Added optional singular-value transfer `(U Σ) Vᵀ -> U (Σ Vᵀ)` before row INT8 packing.
+It changes quantization error allocation, not the retained subspace or payload bytes.
+It does not make low rank lossless. The original exp6 fact scorer is reused; literal
+keyword counts remain separate from that scorer, and recitation requires exact text.
+
+| Document tokens | Cache / 配置 | Historical fact-all-correct | Exact recitation |
+|---|---|---|---|
+| 4096 | Full FP16 | 10/10 | 2/2 |
+| 4096 | SVD INT8, 18.75%, original factor scaling | 10/10 | 2/2 |
+| 4096 | SVD INT8, 12.5%, original factor scaling | 7/10 | 2/2 |
+| 4096 | SVD INT8, 16%, balanced factors | 10/10 | 2/2 |
+| 32768 | Full FP16 | 10/10 | 2/2 |
+| 32768 | SVD INT8, 16%, balanced factors | 9/10 | 1/2 |
+
+The 32K difference was `东门屋檐` -> `东门檐下` in an exact-recitation answer. It is
+not silently counted as exact. Historical fact score for that answer is 4/5, so the
+mean case fact score is 98%. The final candidate preset uses 16% (r=143), balanced
+factors, and a 512 MiB free-VRAM reserve. Calibration failures are retained.
+
+### Original INT8 and Windows budget / 原版对照
+
+All three requested capacities (256K, 512K, 1M) reached READY in the original engine.
+At 1M it reported zero free VRAM and zero expert-cache slots. WDDM can permit
+allocations beyond the practical GPU budget: **this is not a measured hard OOM**.
+Initialization-only probes are not described as full-length QA successes.
+The first automatic cache estimate can shrink when Windows changes the process
+budget during loading; planned slots and final slots are not interchangeable.
+
+### One-command service / 一键服务
+
+Added root Windows `.bat` / `.ps1` and Linux `.sh` entries. The launcher prepares
+Python dependencies, builds the opt-in HIP engine, resumes and verifies the pinned
+model files, creates the native pack, prepares MTP assets, then starts the existing
+OpenAI-compatible server on localhost. MTP inference remains off. Source fingerprints
+and executable hashes govern build reuse. The launcher waits for the loaded-model
+endpoint before printing READY. Linux AMD execution is not yet hardware-validated.
+
+The first Windows service test used 18.75% plus a 1536 MiB reserve and left no expert
+cache. It returned SERVICE_OK, but the short decode was only 2.9 tok/s. That is kept as
+a diagnostic, not used as the final preset.
+
+The 16% / 512 MiB preset started successfully through the root batch entry, retained
+1686 GPU expert slots (2.17 GiB), and returned SERVICE_OK through
+`/v1/chat/completions`. The three-token API self-test reported 15.2 tok/s; it is a
+functionality test, not the 1M workload's decode benchmark. Later launcher checks
+(device selection / busy-instance handling) still need the final entry-point rerun.
+
+### Long runs in progress / 长程验收进行中
+
+| Total input tokens | RoPE | Exact pairs | Prefill seconds | Decode tok/s |
+|---|---|---|---|---|
+| 262144 | YaRN 4× | 8/8 | 502.2547 | 24.5088 |
+| 262144 | Native | 8/8 | 494.1819 | 23.5239 |
+
+Both runs explicitly reported `SEALED 262078` before the 66-token question/template
+suffix was sent. Prefill times include that explicit seal. 512K and 1M controls are
+still running; this entry does not declare the overall task complete.
+
+512K completed in both modes: YaRN 8/8 in 1504.5047 s, 20.8511 decode tok/s;
+Native 8/8 in 1483.7357 s, 21.1171 decode tok/s. Both reported `SEALED 524222`
+before the question. The 1M YaRN run is active, with Native queued afterward.
+
+The experimental model geometry was checked directly against GGUF metadata and
+compiled source. QSA page size is **4 tokens**, so its page tables are about 12 MiB
+at 1M, not the 512-token-page estimate one might borrow from another engine.
+The source's current `tail_skip_default.hpp` sets an unset expert-tail-skip switch
+to **0**; older comments in the frontend still describe the pre-0.1.63 rank-7 default.
+The recorded direct-engine runs had no such environment override. Reproduction
+scripts now explicitly set tail skip, KVA and route prior to 0.
+
+Published telemetry filters out unrelated desktop process details while retaining
+experiment process counters, system RAM and guard-event counts. The raw guardian
+logs remain on the target. Sampled counter maxima are explicitly labeled as such.

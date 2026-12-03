@@ -22,5 +22,5 @@ for i,(key,value) in enumerate(expected):
 out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
 for name,ids in [('document',doc),('question',q),('prompt',doc+q)]:
  (out/(name+'.tokens')).write_text(','.join(map(str,ids)),encoding='utf-8')
-manifest=dict(seed=a.seed,input_tokens=len(doc)+len(q),document_tokens=len(doc),question_tokens=len(q),sealed_full_segments=len(doc)//4096,exact_document_tail=len(doc)%4096,positions=positions,expected=expected,prompt_sha256=hashlib.sha256((out/'prompt.tokens').read_bytes()).hexdigest(),tokenizer_pre=t.pre)
+manifest=dict(seed=a.seed,input_tokens=len(doc)+len(q),document_tokens=len(doc),question_tokens=len(q),sealed_full_segments=len(doc)//4096,partial_document_rows=len(doc)%4096,positions=positions,expected=expected,prompt_sha256=hashlib.sha256((out/'prompt.tokens').read_bytes()).hexdigest(),tokenizer_pre=t.pre)
 (out/'input.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');print(json.dumps(manifest,ensure_ascii=False))

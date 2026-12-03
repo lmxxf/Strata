@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'terminal/tools'))
 from strata_tokenizer import Tokenizer
 p=argparse.ArgumentParser();p.add_argument('--gguf',required=True);p.add_argument('--document-tokens',type=int,required=True);p.add_argument('--output',required=True);a=p.parse_args()
-t=Tokenizer.from_gguf(Path(a.gguf));cases=json.loads((Path(__file__).parent/'fixtures/blind_cases.json').read_text())
+t=Tokenizer.from_gguf(Path(a.gguf));cases=json.loads((Path(__file__).parent/'fixtures/blind_cases.json').read_text(encoding='utf-8'))
 for ci,case in enumerate(cases):
  prefix=t.encode('<|im_start|>user\n请阅读以下资料。\n',parse_special=True);core=t.encode(case['document']);question=t.encode('\n问题：'+case['question']+'\n只输出答案，不要分析。<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n',parse_special=True)
  required=a.document_tokens-len(prefix)-len(core)
