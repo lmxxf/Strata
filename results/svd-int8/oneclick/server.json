@@ -1,6 +1,8 @@
 {
   "exe": "C:\\Strata-Lab\\Strata-svd\\.strata-1m\\engine\\strata.exe",
   "args": [
+    "--gpu",
+    "0",
     "--pack",
     "C:\\Strata-Lab\\Strata-data\\packs\\q2_0",
     "--native",
@@ -12,7 +14,7 @@
     "--expert-cache",
     "auto",
     "--resident-budget-gib",
-    "25",
+    "26",
     "--prefill",
     "4096",
     "--spec",
@@ -51,5 +53,10 @@
     "C:\\Strata-Lab\\Strata-svd\\.strata-1m\\engine\\rocm\\bin"
   ],
   "port": 8080,
-  "backend": "hip"
+  "backend": "hip",
+  "env": {
+    "STRATA_ROUTE_TAIL_SKIP": "0",
+    "STRATA_KVA": "0",
+    "STRATA_ROUTE_PRIOR": "0"
+  }
 }

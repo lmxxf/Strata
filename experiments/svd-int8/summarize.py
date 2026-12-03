@@ -16,5 +16,5 @@ for file in sorted(Path(a.directory).rglob('result.json')):
  rows.append(row)
 if not rows:raise SystemExit('No actual run results found')
 with open(a.output,'w',encoding='utf-8',newline='') as f:
- w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+ w=csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n');w.writeheader();w.writerows(rows)
 print(f'Collected {len(rows)} actual run records')

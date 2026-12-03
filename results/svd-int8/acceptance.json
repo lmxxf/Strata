@@ -1,0 +1,330 @@
+{
+  "hardware": "Windows 11 / RX 9070 XT 16 GB / Core Ultra 7 270K Plus / 48 GiB installed RAM",
+  "model": "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0",
+  "config": {
+    "kv_budget": 0.16,
+    "rank": 143,
+    "balanced_factors": true,
+    "block_tokens": 4096,
+    "ram_expert_budget_gib": 20,
+    "reserve_mib": 512
+  },
+  "long": [
+    {
+      "run": "long-256k-yarn",
+      "input_tokens": 262144,
+      "rope": "yarn",
+      "correct": 8,
+      "total": 8,
+      "prefill_seconds": 502.2546812999526,
+      "prefill_tps": 521.9344084987123,
+      "decode_tps": 24.508802744985907,
+      "stop_reason": "stop",
+      "gpu_counter_peak_gib": 10.982807159423828,
+      "system_ram_sample_peak_gib": 40.85193634033203,
+      "expert_slots": 4495,
+      "expert_cache_gib": 5.787109375,
+      "main_kv_capacity_gib": 0.9696728736162186,
+      "observed_pairs": {
+        "TARGET_00": [
+          "945471506"
+        ],
+        "TARGET_01": [
+          "134807734"
+        ],
+        "TARGET_02": [
+          "048010655"
+        ],
+        "TARGET_03": [
+          "961640763"
+        ],
+        "TARGET_04": [
+          "187753544"
+        ],
+        "TARGET_05": [
+          "333168737"
+        ],
+        "TARGET_06": [
+          "291018212"
+        ],
+        "TARGET_07": [
+          "332139223"
+        ]
+      },
+      "prompt_sha256": "6baafbc83515faee81e32575379b061d4710dcf19058a151b81c712b369c2dfb",
+      "engine_sha256": "076d22656c4f8816b05688af75f75a51d35d4b4b8f3dfc51fd867c37ca8719d7"
+    },
+    {
+      "run": "long-256k-native",
+      "input_tokens": 262144,
+      "rope": "native",
+      "correct": 8,
+      "total": 8,
+      "prefill_seconds": 494.1819031999921,
+      "prefill_tps": 530.4605415587467,
+      "decode_tps": 23.52387673488591,
+      "stop_reason": "stop",
+      "gpu_counter_peak_gib": 10.982807159423828,
+      "system_ram_sample_peak_gib": 40.669410705566406,
+      "expert_slots": 4495,
+      "expert_cache_gib": 5.787109375,
+      "main_kv_capacity_gib": 0.9696728736162186,
+      "observed_pairs": {
+        "TARGET_00": [
+          "945471506"
+        ],
+        "TARGET_01": [
+          "134807734"
+        ],
+        "TARGET_02": [
+          "048010655"
+        ],
+        "TARGET_03": [
+          "961640763"
+        ],
+        "TARGET_04": [
+          "187753544"
+        ],
+        "TARGET_05": [
+          "333168737"
+        ],
+        "TARGET_06": [
+          "291018212"
+        ],
+        "TARGET_07": [
+          "332139223"
+        ]
+      },
+      "prompt_sha256": "6baafbc83515faee81e32575379b061d4710dcf19058a151b81c712b369c2dfb",
+      "engine_sha256": "076d22656c4f8816b05688af75f75a51d35d4b4b8f3dfc51fd867c37ca8719d7"
+    },
+    {
+      "run": "long-512k-yarn",
+      "input_tokens": 524288,
+      "rope": "yarn",
+      "correct": 8,
+      "total": 8,
+      "prefill_seconds": 1504.5046774999819,
+      "prefill_tps": 348.478810229559,
+      "decode_tps": 20.85107122378412,
+      "stop_reason": "stop",
+      "gpu_counter_peak_gib": 11.03603744506836,
+      "system_ram_sample_peak_gib": 42.33047103881836,
+      "expert_slots": 3645,
+      "expert_cache_gib": 4.6923828125,
+      "main_kv_capacity_gib": 1.9244277030229568,
+      "observed_pairs": {
+        "TARGET_00": [
+          "945471506"
+        ],
+        "TARGET_01": [
+          "134807734"
+        ],
+        "TARGET_02": [
+          "048010655"
+        ],
+        "TARGET_03": [
+          "961640763"
+        ],
+        "TARGET_04": [
+          "187753544"
+        ],
+        "TARGET_05": [
+          "333168737"
+        ],
+        "TARGET_06": [
+          "291018212"
+        ],
+        "TARGET_07": [
+          "332139223"
+        ]
+      },
+      "prompt_sha256": "9a757af80b48b4606b466e1eb9ecdf4f24161e140c57e14695e233a1a8c4c785",
+      "engine_sha256": "076d22656c4f8816b05688af75f75a51d35d4b4b8f3dfc51fd867c37ca8719d7"
+    },
+    {
+      "run": "long-512k-native",
+      "input_tokens": 524288,
+      "rope": "native",
+      "correct": 8,
+      "total": 8,
+      "prefill_seconds": 1483.735687700031,
+      "prefill_tps": 353.35673620731575,
+      "decode_tps": 21.117094287825992,
+      "stop_reason": "stop",
+      "gpu_counter_peak_gib": 11.03603744506836,
+      "system_ram_sample_peak_gib": 41.97853469848633,
+      "expert_slots": 3645,
+      "expert_cache_gib": 4.6923828125,
+      "main_kv_capacity_gib": 1.9244277030229568,
+      "observed_pairs": {
+        "TARGET_00": [
+          "945471506"
+        ],
+        "TARGET_01": [
+          "134807734"
+        ],
+        "TARGET_02": [
+          "048010655"
+        ],
+        "TARGET_03": [
+          "961640763"
+        ],
+        "TARGET_04": [
+          "187753544"
+        ],
+        "TARGET_05": [
+          "333168737"
+        ],
+        "TARGET_06": [
+          "291018212"
+        ],
+        "TARGET_07": [
+          "332139223"
+        ]
+      },
+      "prompt_sha256": "9a757af80b48b4606b466e1eb9ecdf4f24161e140c57e14695e233a1a8c4c785",
+      "engine_sha256": "076d22656c4f8816b05688af75f75a51d35d4b4b8f3dfc51fd867c37ca8719d7"
+    },
+    {
+      "run": "long-1m-yarn",
+      "input_tokens": 1048576,
+      "rope": "yarn",
+      "correct": 8,
+      "total": 8,
+      "prefill_seconds": 10102.247636800006,
+      "prefill_tps": 103.79630728713235,
+      "decode_tps": 15.330761172292204,
+      "stop_reason": "stop",
+      "gpu_counter_peak_gib": 9.44888687133789,
+      "system_ram_sample_peak_gib": 44.40773391723633,
+      "expert_slots": 1629,
+      "expert_cache_gib": 2.0966796875,
+      "main_kv_capacity_gib": 3.8339373618364334,
+      "observed_pairs": {
+        "TARGET_00": [
+          "945471506"
+        ],
+        "TARGET_01": [
+          "134807734"
+        ],
+        "TARGET_02": [
+          "048010655"
+        ],
+        "TARGET_03": [
+          "961640763"
+        ],
+        "TARGET_04": [
+          "187753544"
+        ],
+        "TARGET_05": [
+          "333168737"
+        ],
+        "TARGET_06": [
+          "291018212"
+        ],
+        "TARGET_07": [
+          "332139223"
+        ]
+      },
+      "prompt_sha256": "471db8e78150e9b0a170fbb711e47eb93a3e1dd80cc6afb8b17c2b9163f4f1ae",
+      "engine_sha256": "076d22656c4f8816b05688af75f75a51d35d4b4b8f3dfc51fd867c37ca8719d7"
+    },
+    {
+      "run": "long-1m-native",
+      "input_tokens": 1048576,
+      "rope": "native",
+      "correct": 2,
+      "total": 8,
+      "prefill_seconds": 9127.166363700024,
+      "prefill_tps": 114.88516350160207,
+      "decode_tps": 19.895136053716868,
+      "stop_reason": "length",
+      "gpu_counter_peak_gib": 11.223697662353516,
+      "system_ram_sample_peak_gib": 43.14548873901367,
+      "expert_slots": 1983,
+      "expert_cache_gib": 2.552734375,
+      "main_kv_capacity_gib": 3.8339373618364334,
+      "observed_pairs": {
+        "TARGET_00": [
+          "945471506"
+        ],
+        "TARGET_01": [
+          "134807734"
+        ],
+        "TARGET_02": [
+          "187753544"
+        ],
+        "TARGET_03": [
+          "333168737"
+        ],
+        "TARGET_04": [
+          "291018212"
+        ],
+        "TARGET_05": [
+          "332139223"
+        ],
+        "TARGET_06": [],
+        "TARGET_07": []
+      },
+      "prompt_sha256": "471db8e78150e9b0a170fbb711e47eb93a3e1dd80cc6afb8b17c2b9163f4f1ae",
+      "engine_sha256": "076d22656c4f8816b05688af75f75a51d35d4b4b8f3dfc51fd867c37ca8719d7"
+    }
+  ],
+  "short": [
+    {
+      "document_tokens": 4096,
+      "kv": "fp16",
+      "all_facts_correct": 10,
+      "cases": 10,
+      "mean_case_fact_score": 1.0,
+      "exact_recitation": 2,
+      "recitation_cases": 2,
+      "median_prefill_tps": 241.26833381404077,
+      "median_decode_tps": 24.10085765541035
+    },
+    {
+      "document_tokens": 4096,
+      "kv": "svd-int8",
+      "all_facts_correct": 10,
+      "cases": 10,
+      "mean_case_fact_score": 1.0,
+      "exact_recitation": 2,
+      "recitation_cases": 2,
+      "median_prefill_tps": 284.27519294782655,
+      "median_decode_tps": 21.563998972311442,
+      "first_token_matches_full": 10
+    },
+    {
+      "document_tokens": 32768,
+      "kv": "fp16",
+      "all_facts_correct": 10,
+      "cases": 10,
+      "mean_case_fact_score": 1.0,
+      "exact_recitation": 2,
+      "recitation_cases": 2,
+      "median_prefill_tps": 907.5826199746041,
+      "median_decode_tps": 22.00937542757281
+    },
+    {
+      "document_tokens": 32768,
+      "kv": "svd-int8",
+      "all_facts_correct": 9,
+      "cases": 10,
+      "mean_case_fact_score": 0.98,
+      "exact_recitation": 1,
+      "recitation_cases": 2,
+      "median_prefill_tps": 615.2531101977872,
+      "median_decode_tps": 21.87042127717698,
+      "first_token_matches_full": 10
+    }
+  ],
+  "notes": [
+    "GPU and system RAM peaks are sampled Windows counters, not allocator-wide maxima.",
+    "Native 1M reached the 192-token generation cap; its raw incorrect associations are retained.",
+    "Expert-cache slots vary with the Windows budget; throughput differences do not isolate RoPE cost."
+  ],
+  "oneclick_windows_validation": "oneclick/final-validation.json",
+  "execution_complete": true,
+  "linux_hardware_validated": false
+}

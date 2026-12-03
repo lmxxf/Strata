@@ -109,3 +109,14 @@ Windows 计数分开报告，不把桌面进程计数简单相加当显卡总占
 The original INT8 1M configuration reached READY under WDDM, with zero expert-cache
 slots and zero reported free VRAM. This is not reported as a hard initialization OOM.
 A successful initialization is also not substituted for a completed 1M QA run.
+
+## Completed acceptance / 已完成验收
+
+The 1,048,576-token YaRN run scored 8/8 in 168.37 minutes of prefill; Native scored
+2/8 in 152.12 minutes and reached the same 192-token output cap. Both processed and
+sealed the entire document before the question. Raw outputs, input hashes, allocation
+records and sampled telemetry are in `results/svd-int8/`.
+
+The 16% balanced preset scored 10/10 factual cases and 2/2 exact recitations at 4K;
+at 32K it scored 9/10 and 1/2. First-answer-token agreement with Full-FP16 was 10/10
+at both sizes. These results report the observed lossy-cache tradeoff.

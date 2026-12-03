@@ -244,3 +244,38 @@ peak working set **24.1809 GiB**. These metrics have different accounting scopes
 The OpenAI agent request timed out after the last progress update, but the durable
 Windows task continued. The Native control started automatically and was still
 running when the session resumed at 21:18 CST. It is not yet reported as complete.
+
+The Native 1M start retained 1983 expert slots (2614 MiB), versus YaRN's 1629
+(2147 MiB), under the same automatic-cache policy. Windows changed the available
+process budget between starts. These throughput rows therefore must not be treated
+as an isolated causal measurement of RoPE overhead.
+
+### Full campaign complete / 全量实验完成
+
+The Native 1M control also completed normally: 1,048,576 input tokens, the same
+input hash and `SEALED 1048510` boundary as YaRN. It scored **2/8** exact pairs,
+with target/value misassociations and missing targets in its raw answer. Its
+192-token generation budget was exhausted (`length`), whereas YaRN ended with EOS.
+Prefill: **9127.1663637 s / 152.12 min / 114.8852 tok/s**; decode **19.8951 tok/s**.
+No extra generation or answer correction was substituted for that recorded result.
+
+All six 256K/512K/1M × Native/YaRN executions and all 40 primary paired dense-QA
+records were checked. Input hashes match within each long-context pair; full document
+prefix reuse and the explicit pre-question seal were verified. The summary applies
+strict key/value scoring that rejects contradictory duplicate answers.
+
+Final INT8 allocation probes at reserve=512 MiB also reached READY at every requested
+capacity. They retained 3313 / 823 / 0 GPU expert slots at 256K / 512K / 1M respectively;
+reported free VRAM was 903 / 566 / 0 MiB. This confirms the zero-cache boundary rather
+than inventing an initialization OOM. These probes now include PID/time telemetry.
+
+The final Windows root entry was deployed and run again after the GPU-selection and
+ready-wait changes. It identified the RX 9070 XT, reused and verified both weights,
+loaded the model and returned HTTP 200 with `SERVICE_OK`. The deployed launcher and
+PowerShell wrapper hashes matched the local files. The short API self-test is stored
+separately from the 1M model acceptance. The validation service was then stopped via
+its own guardian stop file; model weights and MTP/profile assets remain intact.
+
+Final checks: Python source compilation, shell syntax, three CPU numerical contracts,
+and the recorded HIP packed-runtime / graph / partial-boundary numerical gates.
+Windows is hardware-validated; Linux AMD runtime validation remains unperformed.

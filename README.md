@@ -1,9 +1,9 @@
-## 16GB 显存 + 48GB 内存：1M 一键入口（验收进行中）
+# 16GB 显存 + 48GB 内存，一键运行 1M 上下文
 
-本 fork 为 **Windows RX 9070 XT / Qwen3.8-Flash-Next Q2_0** 接入分块双头 SVD + INT8
-潜空间 KV 与 YaRN 4× 外推。百万 YaRN 已完成 8/8 精确召回；Native 对照及最终收官仍在进行。
+**已在原生 Windows 11、RX 9070 XT 16GB、48GB RAM 上完成 Qwen3.8-Flash-Next Q2_0
+的 1,048,576 词元端到端盲压问答：YaRN 4× 八位置精确召回 8/8。**
 
-Windows 三行启动：
+Windows 三行上手：
 
 ```powershell
 git clone https://github.com/lmxxf/Strata.git
@@ -11,31 +11,94 @@ cd Strata
 .\run-1m-16g.bat
 ```
 
-Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。首次自动准备依赖、构建引擎、
-断点续传并校验模型、生成 pack。已有权重会复用。需可用的 AMD 显卡驱动；
-首次安装编译工具可能需要系统安装权限，建议准备至少 100 GB 空闲磁盘。
+Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。脚本自动检测 GPU、准备依赖与引擎、
+断点续传并校验模型、构建 pack、准备 MTP 资产，然后启动本地服务。已有文件会复用。
+需可用的 AMD 显卡驱动，建议至少 100GB 空闲磁盘；首次安装编译工具可能需要系统安装权限。
+**Windows 入口已真机验证；Linux 入口已做脚本检查，尚未做 Linux AMD 真机验收。**
 
-看到 **READY / 服务已就绪** 后，浏览器打开 `http://127.0.0.1:8080`；
-OpenAI 兼容地址为 `http://127.0.0.1:8080/v1`，模型名 `qwen3.8-flash-next-svd-1m`。
-默认仅监听本机，Ctrl+C 停止。本预设为单用户文本推理：MTP 资产自动准备，
-但当前不启用推测解码或持久会话快照。
+看到 **READY / 服务已就绪** 后：
 
-| 已实测项目 | 结果 |
-|---|---|
-| 4K、18.75% KV | 事实 10/10，逐字背诵 2/2 |
-| 4K、16% KV + 尺度重分配 | 事实 10/10，逐字背诵 2/2 |
-| 32K、16% KV + 尺度重分配 | 事实全对 9/10，逐字背诵 1/2（原始差异保留） |
-| 256K、YaRN / Native | 八位置校验码均 8/8；预填充约 502 / 494 秒 |
-| 512K、YaRN / Native | 八位置校验码均 8/8；预填充约 1505 / 1484 秒 |
-| 1M、YaRN | 8/8；预填充 168.37 分钟，解码 15.33 tok/s |
-| 1M、Native | 对照运行中 |
+- 网页聊天：`http://127.0.0.1:8080`
+- OpenAI 兼容地址：`http://127.0.0.1:8080/v1`
+- 模型名：`qwen3.8-flash-next-svd-1m`
+- 保持窗口运行，Ctrl+C 停止。默认仅监听本机。
 
-Windows 一键入口已实际返回 `SERVICE_OK`；16% 预设在服务自检时保住 1686 个专家槽位（2.17 GiB）。
-Linux 入口已完成脚本检查，尚未在 Linux AMD 真机验收。
+最终入口已实际返回 HTTP 200 / `SERVICE_OK`，见[入口复验记录](results/svd-int8/oneclick/final-validation.json)。
+默认配置为双头联合 SVD、INT8 坐标与基底、16% 满块预算（r=143）、尺度重分配和 YaRN 4×。
+这是单用户文本预设：MTP 文件自动准备，但当前不启用推测解码或持久 KV 会话快照。
 
-**Experimental fork.** Windows HIP numerical and short-context tests are recorded in
-[results](results/svd-int8/). The 1M YaRN run scored 8/8; the Native control is still running.
-See [development history](DevHistory.md), [architecture](docs/SVD_INT8_1M.md) and [reproduction notes](experiments/svd-int8/README.md).
+## 真机长文结果
+
+主机：Core Ultra 7 270K Plus + 48 GiB RAM + RX 9070 XT；Q2_0 两分片共 66.4 GB。
+基于 Strata engine 0.1.72，ROCm 10.2.0a20260930。桌面应用保留运行。
+以下测试固定使用 20 GiB RAM 专家预算；一键服务按空闲内存自动设预算。
+
+| 总输入 / RoPE | 精确配对 | 预填充 min | 预填充 tok/s | 解码 tok/s | GPU计数峰值 GiB | 系统RAM峰值 GiB | GPU专家缓存 GiB（槽位） |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 256K / yarn | 8/8 | 8.37 | 521.93 | 24.51 | 10.98 | 40.85 | 5.79 (4495) |
+| 256K / native | 8/8 | 8.24 | 530.46 | 23.52 | 10.98 | 40.67 | 5.79 (4495) |
+| 512K / yarn | 8/8 | 25.08 | 348.48 | 20.85 | 11.04 | 42.33 | 4.69 (3645) |
+| 512K / native | 8/8 | 24.73 | 353.36 | 21.12 | 11.04 | 41.98 | 4.69 (3645) |
+| 1M / yarn | 8/8 | 168.37 | 103.80 | 15.33 | 9.45 | 44.41 | 2.10 (1629) |
+| 1M / native | 2/8 | 152.12 | 114.89 | 19.90 | 11.22 | 43.15 | 2.55 (1983) |
+
+**1M 预填充实际需要约 168 分钟，不是秒读。** GPU/系统 RAM 峰值为 Windows 周期采样值，
+不是分配器的毫秒级高水位。专家槽位随 Windows 可用预算变化，因此速度差不能单独归因于 RoPE。
+Native 1M 在 192 个新词元的统一输出预算耗尽时停止，出现错配和缺项；
+[逐目标对照](results/svd-int8/1m-pairs.csv)与完整原始输出均保留。
+
+1M 输入由 **1,048,510 个文档词元 + 66 个问题/模板词元**组成。文档在收到问句前已全部
+封存，含最后不满块的部分；随后核验完整文档前缀被复用。容量设为 1,049,088，留出生成余量。
+这是固定种子、八位置校验码测试，原始输入哈希、答案和耗时见[验收 JSON](results/svd-int8/acceptance.json)。
+
+## 显存与质量账本
+
+1M 测试的主 SVD KV 池实际分配 payload 为 **3.83 GiB**（含基底与 FP16 行 scale），
+精确尾部另占 **96 MiB**。未压缩的 FP32 Indexer 约 **1.50 GiB**，共享 RoPE 表约
+**0.25 GiB**，36 层 GDN 固定状态约 **112.22 MiB**。这些分项不能和进程采样计数混作同一指标。
+各阶段分项、专家槽位与 RAM 记录见[内存 CSV](results/svd-int8/memory.csv)。
+
+原版 `--kv int8` 的同机容量初始化对照（512 MiB 预留）：
+
+| 容量 | 初始化结果 | 专家槽位 | 专家GPU缓存 GiB | 启动后空闲 MiB |
+|---|---|---:|---:|---:|
+| 256K | READY | 3313 | 4.26 | 903 |
+| 512K | READY | 823 | 1.06 | 566 |
+| 1M | READY | 0 | 0.00 | 0 |
+
+原版 1M **没有出现显式初始化 OOM**：WDDM 允许它到达 READY，但专家缓存和报告空闲显存均为零。
+该表只测初始化，不冒充原版完整 1M 问答验收。
+
+| 密集盲压文档 | Full-FP16 事实全对 / 逐字 | 16% SVD-INT8 事实全对 / 逐字 | 首答案词元一致 |
+|---|---|---|---|
+| 4K | 10/10 · 2/2 | 10/10 · 2/2 | 10/10 |
+| 32K | 10/10 · 2/2 | 9/10 · 1/2 | 10/10 |
+
+32K 的逐字差异是“东门屋檐”被写成“东门檐下”，按原评分规则保留为未通过，
+**不宣称有损压缩等同无损**。12.5% 档等校准结果也保存在账本中。
+
+## 代码与复现
+
+- [架构、因果封存与统计口径](docs/SVD_INT8_1M.md)
+- [实验脚本及复现说明](experiments/svd-int8/README.md)
+- [完整开发记录](DevHistory.md)
+- [全部结果 CSV](results/svd-int8/summary.csv) · [长测 CSV](results/svd-int8/long-results.csv)
+- [逐次原始 JSON、协议输出与日志](results/svd-int8/windows/)
+
+模型、依赖、编译产物与大输入文件不入库。权重与构建缓存默认保存在 `.strata-1m/`；
+已有实验资产可自动复用，或用 `STRATA_1M_DATA_DIR` 指定数据目录。
+
+## English summary
+
+Native Windows RX 9070 XT, 48 GiB system RAM, Qwen3.8-Flash-Next Q2_0:
+**1,048,576-token blind retrieval completed, YaRN 8/8; Native 2/8.**
+Run the root `run-1m-16g.bat` (Windows) or `./run-1m-16g.sh` (x86_64 Linux).
+The launcher builds the opt-in HIP engine, resumes verified downloads, prepares the
+pack and MTP assets, and starts a localhost OpenAI-compatible service. Windows was
+hardware-tested; Linux AMD execution was not tested in this campaign.
+The 1M YaRN prefill took 168.37 minutes. This preset is text-only and serial, with
+no MTP proposals or persisted KV snapshots. Lossy-cache quality differences are
+reported rather than hidden. See the linked raw results and development history.
 
 ---
 

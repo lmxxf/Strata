@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-12-03T15:25:16.262367+00:00",
+  "status": "ready",
+  "kv": "int8",
+  "budget": 0.1875,
+  "balance": false,
+  "rope": "none",
+  "context_capacity": 1048576,
+  "engine_sha256": "f129bbd59fe6842460a2d48595868fdfaa1e21e0a5273326ac33ececed11f43b",
+  "engine_pid": 27304,
+  "startup_seconds": 9.349365000030957,
+  "returncode": 0,
+  "finished_at": "2026-12-03T15:25:26.429345+00:00"
+}
