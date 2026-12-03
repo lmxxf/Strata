@@ -1,0 +1,15 @@
+{
+  "base_commit": "03bb4f48b",
+  "stage_commit": "517b41442",
+  "platform": "Windows 11 gfx1201",
+  "rocm": "10.2.0a20260930",
+  "baseline_sha256": "f129bbd59fe6842460a2d48595868fdfaa1e21e0a5273326ac33ececed11f43b",
+  "experimental_sha256": "2736ff027bf91b2a036205c3e1edeff1d456fb9a7f6107db2e2df577e1fabba8",
+  "baseline_build_exit": 0,
+  "experimental_build_exit": 0,
+  "model_validation": "not yet run",
+  "baseline_help_exit": -1073741819,
+  "experimental_help_exit_before_fix": -1073741819,
+  "experimental_help_exit_after_fix": 0,
+  "help_fix": "Escape literal percent in upstream fprintf help string: 3% slower -> 3%% slower"
+}

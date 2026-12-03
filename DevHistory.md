@@ -91,3 +91,21 @@ This is run-to-run timing variation, not a new performance claim. Target package
 experimental executable SHA256:
 `65347b653902adc4d400043985afd1adfc3776f3c15d8a32027941822939ad99`.
 Original and experimental runtime packages are deployed to separate directories.
+
+### Windows startup checks and an upstream help crash
+
+Runtime packages require their `rocm/bin` on PATH; the protocol launcher now adds
+it for its child process. Both the untouched baseline and the experimental build
+printed partial help then exited with 0xc0000005 in ucrtbase.dll. SDK DLLs and
+disabling stack isolation did not change it. The usage formatter contained an
+unescaped `3% slower`; its `% s` consumed a nonexistent string argument. Escaping
+it to `3%% slower` fixes `--help` (exit 0). This changes no inference arithmetic.
+
+Rebuilt experimental executable SHA256 after this fix:
+`2736ff027bf91b2a036205c3e1edeff1d456fb9a7f6107db2e2df577e1fabba8`.
+The original baseline executable is retained unchanged for allocation comparisons.
+
+The first 37,623,740,192-byte GGUF passed SHA256 verification on the source host;
+its transfer is in progress. The second shard is still downloading. Target preparation
+waits for both verified filenames, rechecks both hashes on Windows, then creates the
+native pack. No model-level result exists yet.

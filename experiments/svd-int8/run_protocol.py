@@ -20,9 +20,11 @@ if a.kv=='svd-int8':cmd+=['--kv-svd-budget',str(a.budget)]
 cmd+=['--rope-scaling',a.rope]
 if a.rope!='none':cmd+=['--rope-scale','4','--yarn-orig-ctx','262144']
 (out/'command.json').write_text(json.dumps(dict(argv=cmd,environment={k:v for k,v in os.environ.items() if k.startswith('STRATA_')}),indent=2)+'\n')
+runtime_env=os.environ.copy()
+runtime_env['PATH']=str(Path(a.engine).resolve().parent/'rocm/bin')+os.pathsep+runtime_env.get('PATH','')
 lines=queue.Queue();started=time.perf_counter();result=dict(status='starting',kv=a.kv,budget=a.budget,rope=a.rope,context_capacity=a.context,engine_sha256=hashlib.sha256(Path(a.engine).read_bytes()).hexdigest())
 with (out/'stderr.txt').open('w',encoding='utf-8') as stderr,(out/'protocol.txt').open('w',encoding='utf-8') as protocol:
- proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=stderr,text=True,encoding='utf-8',errors='replace',bufsize=1)
+ proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=stderr,text=True,encoding='utf-8',errors='replace',bufsize=1,env=runtime_env)
  def reader():
   for line in proc.stdout:lines.put(line.rstrip('\r\n'))
   lines.put(None)
