@@ -20,6 +20,10 @@ if(STRATA_ENABLE_CUDA OR STRATA_ENABLE_HIP)
   # linker error ("unresolved external symbol cudaGraphInstantiate") names the function rather than the cause.
   target_link_libraries(strata_core PUBLIC strata_plan strata_warnings ${_strata_gpu_runtime_target} ${CMAKE_DL_LIBS})
 
+  option(STRATA_ENABLE_SVD_INT8 "Experimental HIP immutable joint-head SVD cache" OFF)
+  if(STRATA_ENABLE_SVD_INT8 AND NOT STRATA_ENABLE_HIP)
+    message(FATAL_ERROR "SVD INT8 currently requires HIP")
+  endif()
   add_executable(strata-device src/core/device_main.cpp)
   target_link_libraries(strata-device PRIVATE strata_core)
 
@@ -255,6 +259,12 @@ if(STRATA_ENABLE_CUDA OR STRATA_ENABLE_HIP)
     target_link_libraries(pa_bench PRIVATE strata_kernels CUDA::cudart)
   endif()
   # plan v0.3 P6: the GGUF block layouts and codebook grids for the i-quant formats (third_party/ggml/ggml-common.h forwards to include/strata/quant/strata-quant-common.h)
+  if(STRATA_ENABLE_SVD_INT8)
+    find_package(hipsolver REQUIRED CONFIG)
+    target_sources(strata_kernels PRIVATE src/kernels/cuda/kv_svd.hip)
+    target_compile_definitions(strata_kernels PUBLIC STRATA_HAVE_SVD_INT8=1)
+    target_link_libraries(strata_kernels PUBLIC roc::hipsolver roc::hipblas)
+  endif()
   target_include_directories(strata_kernels PRIVATE third_party/ggml)
   # Match the pinned llama.cpp CUDA arithmetic contract for this adapter only.
   if(STRATA_ENABLE_CUDA)

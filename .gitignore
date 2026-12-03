@@ -124,3 +124,8 @@ node_modules/
 /build-vision-spark/
 /terminal/.venv-build/
 /.venv-build/
+
+# SVD campaign generated prompts, downloaded weights and local run workspaces
+/experiments/svd-int8/inputs/
+/runs/
+*.tokens

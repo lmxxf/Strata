@@ -1,0 +1,22 @@
+{
+  "device": "AMD Radeon RX 9070 XT",
+  "os": "Windows 11",
+  "architecture": "gfx1201",
+  "rocm": "10.2.0a20260930",
+  "test": "HIP Gram/eigh + dual INT8 + sparse latent attention vs CPU reconstructed quantized factors",
+  "rank": 111,
+  "segments": 2,
+  "segment_tokens": 4096,
+  "tail_tokens": 17,
+  "query_heads": 24,
+  "kv_heads": 2,
+  "selected_tokens": 12,
+  "max_abs_error": 6.6659825e-07,
+  "passed": true,
+  "scope": "Kernel numerical parity only, not model accuracy or throughput",
+  "graph_replays": 3,
+  "graph_bitwise_equal": true,
+  "queries": 9,
+  "capacity_tokens": 1048576,
+  "capture_host_sealed_count": 0
+}

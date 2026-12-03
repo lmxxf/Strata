@@ -1,3 +1,9 @@
+> **Experimental fork / 实验分支** — Work in progress on joint two-head SVD + INT8
+> KV compression for Qwen3.8-Flash-Next on Windows RX 9070 XT.
+> HIP numerical tests pass; **1M model inference is not yet validated**.
+> See [campaign notes](experiments/svd-int8/README.md), [development history](DevHistory.md)
+> and [recorded results](results/svd-int8/). Build and runtime are both opt-in.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="app/host/public/brand/strata-lockup-dark.svg">

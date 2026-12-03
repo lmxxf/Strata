@@ -31,6 +31,7 @@
 // activation format for all five would be a 0.66-1.41% error on the three that matter - measured, in
 // `s_gemv_q8k_parity` and `bf16_gemv_parity`.
 #pragma once
+#include "strata/kernels/kv_svd.hpp"
 
 #include "strata/core/layout.hpp"
 #include "strata/core/weights.hpp"
@@ -208,6 +209,8 @@ bool layer_shared_early();
 /// shorter than the sequence would have `rope_neox_apply` read past it, which is a wrong rotation rather than a
 /// fault.
 struct QsaState {
+    mutable strata::kernels::SvdCache svd;
+    bool kv_svd = false;
     uint16_t* k_pool = nullptr;      ///< [page][kv_head][page_size][head_dim] fp16 (null in INT8 mode)
     uint16_t* v_pool = nullptr;
     /// Plan v0.3 P7: INT8 KV (qsa_set_kv_int8). Codes [page][kv_head][page_size][head_dim], one FP16 scale per 64.

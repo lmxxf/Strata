@@ -794,6 +794,7 @@ struct Options {
     /// deliberately no per-request form: K sits in the cache POST-RoPE, so one cache must never mix two
     /// scalings.  Precedence: an EXPLICIT flag over the model file's rope keys over the struct defaults -
     /// `none` and `1` are explicit values (the opt-outs), the absent flag is not.
+    double kv_svd_budget = 0.1875;
     std::string rope_scaling;           ///< --rope-scaling none|linear|yarn (llama.cpp's names); empty = the flag is absent
     double rope_scale = 0;              ///< --rope-scale F: the extension factor; 0 = the flag is absent (the model file's, else 1 = off)
     double rope_freq_base = 0;          ///< --rope-freq-base N: 0 = the model's (1e7)
@@ -1232,6 +1233,7 @@ void usage() {
                  "  --ple-sync-submit    A/B arm: submit table reads on the token thread (default: an I/O thread)\n"
                  "  --kv fp16|int8       KV storage (plan v0.3 P7): int8 codes + fp16 scale per 64 values, half the\n"
                  "                       VRAM; default fp16 until gate G-C accepts int8\n"
+                 "  --kv svd-int8        opt-in HIP joint-head SVD; --kv-svd-budget 0.125|0.1875 (default 0.1875)\n"
                  "  --kv q4_0            4-bit K/V after a Hadamard rotation (PR #21): half of int8's memory,\n"
                  "                       slightly lower precision (see bench/results/2026-09-27-kv-q4)\n"
                  "  --kv k8v4            hybrid: INT8 K (exact attention scores) + rotated Q4_0 V, 816 B/cell\n"
@@ -4025,6 +4027,7 @@ int main(int argc, char** argv) {
         else if (a == "--ple-delay-us") o.ple_delay_us = std::atof(next("--ple-delay-us"));
         else if (a == "--ple-sync-submit") o.ple_sync_submit = true;
         else if (a == "--kv") o.kv = next("--kv");
+        else if (a == "--kv-svd-budget") o.kv_svd_budget = std::atof(next("--kv-svd-budget"));
         else if (a == "--kv-resident") o.kv_resident = std::atoll(next("--kv-resident"));
         else if (a == "--kv-grow") o.kv_grow = true;
         else if (a == "--no-kv-grow") o.kv_grow = false;
@@ -5138,9 +5141,27 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (o.kv == "q4") o.kv = "q4_0";
-    if (o.kv != "fp16" && o.kv != "int8" && o.kv != "q4_0" && o.kv != "k8v4") {
+    if (o.kv != "svd-int8" && o.kv != "fp16" && o.kv != "int8" && o.kv != "q4_0" && o.kv != "k8v4") {
         std::fprintf(stderr, "strata generate: --kv must be fp16, int8, q4_0 or k8v4\n");
         return 2;
+    }
+    if(o.kv == "svd-int8") {
+#if defined(STRATA_HAVE_SVD_INT8)
+        if(!std::isfinite(o.kv_svd_budget) || o.kv_svd_budget<0.0625 || o.kv_svd_budget>0.25 ||
+           o.kv_resident || o.kv_grow || o.spec || o.batch || o.no_capture || multi_gpu) {
+            std::fprintf(stderr,"SVD INT8: budget must be [0.0625,0.25]; streaming, elastic KV, speculation, batching, multi-GPU and no-capture unsupported\n");return 2;
+        }
+        o.lookup_max_t=0;o.suffix_draft=0;
+        o.short_read=0;o.short_read_set=true;
+        // Keep only the live exact-prefix continuation. Serialized snapshots do not
+        // yet encode immutable SVD bases; do not send them through legacy KV movers.
+        o.prompt_cache=1;o.prompt_cache_every=0;o.prompt_cache_root=0;
+        o.turn_token=-1;o.conversation_cache_mib=0;o.conversation_cache_slots=0;
+        strata::kernels::svd_set_budget(o.kv_svd_budget);
+        std::fprintf(stderr,"strata SVD INT8: experimental HIP path, budget=%.6f rank=%d chunk=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget));
+#else
+        std::fprintf(stderr,"SVD INT8 requires a HIP build with STRATA_ENABLE_SVD_INT8=ON\n");return 2;
+#endif
     }
     strata::core::qsa_set_kv_int8(o.kv == "int8");
     strata::core::qsa_set_kv_q4(o.kv == "q4_0");   // PR #21: 4-bit codes after a Hadamard rotation (kv_q4.hpp)
@@ -18713,6 +18734,7 @@ int main(int argc, char** argv) {
             // that step is allowed <seconds> (session_phase_limit_s) by the watchdog and by the server, no more.
             // (A verifier commit that fails before the command still answers ERR and exits, as for a request.)
             if (line.rfind("SAVE ", 0) == 0 || line.rfind("RESTORE ", 0) == 0) {
+                if(o.kv=="svd-int8"){std::printf("ERR SVD INT8 session serialization is not implemented\n");std::fflush(stdout);continue;}
                 const bool save = line[0] == 'S';
                 const std::string path = line.substr(save ? 5 : 8);
                 const auto t0 = Clock::now();
@@ -21631,7 +21653,7 @@ int main(int argc, char** argv) {
             }();
             // Only add a snapshot; the existing token and image checks still decide reuse.
             // #6533: allow final turns up to 16384 tokens so branching follow-ups still find the message boundary.
-            const int64_t message_at = message_checkpoint && !multi_gpu && o.prompt_cache > 0
+            const int64_t message_at = o.kv != "svd-int8" && message_checkpoint && !multi_gpu && o.prompt_cache > 0
                 ? strata::program::message_checkpoint_boundary(ids, resume, turn_at, o.turn_token, 8192, 16384) : -1;
             // pin=N (opt-in): one more place the prompt is read to and checkpointed.  One pinned prefix at a time: a
             // new pin replaces the old; it needs room for the root, the pin and a rotating checkpoint

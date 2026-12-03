@@ -126,6 +126,10 @@ uint64_t session_init(const ModelGeometry& g, int64_t max_cells, int64_t k, void
 }
 
 void session_release(SessionState& s) {
+#if defined(STRATA_HAVE_SVD_INT8)
+    for (int64_t j=0;s.qsa_states && j<s.qsa_alloc;++j)
+        if(s.qsa_states[s.qsa_ord0+j].kv_svd) strata::kernels::svd_cache_free(s.qsa_states[s.qsa_ord0+j].svd);
+#endif
     for (int64_t j = 0; s.qsa_states != nullptr && j < s.qsa_alloc; ++j)
         if (s.qsa_states[j].owns_rope) {
             strata::kernels::rope_table_release(s.qsa_states[j].cos_tab);
@@ -795,6 +799,15 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
         gr.ms_host += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_ring).count();
     }
     if (cudaStreamSynchronize(cs) != cudaSuccess) { err = "session_loop: final sync"; return false; }
+#if defined(STRATA_HAVE_SVD_INT8)
+    for (int64_t j=0;j<s.qsa_alloc;++j) {
+        auto& st=s.qsa_states[s.qsa_ord0+j];
+        if(st.kv_svd) {
+            st.svd.tail_rows=int(pos%strata::kernels::kSvdChunk)+1;
+            if(st.svd.tail_rows==strata::kernels::kSvdChunk && !strata::kernels::svd_seal(st.svd,stream,err)) return false;
+        }
+    }
+#endif
     return true;
 }
 

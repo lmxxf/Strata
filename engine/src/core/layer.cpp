@@ -789,6 +789,9 @@ uint64_t qsa_state_bytes(const ModelGeometry& g, int64_t max_cells, bool with_ro
     const QsaShapes s = qsa_shapes(g);
     const KvPlan p = kv_plan(s, max_cells, ring_cells);
     uint64_t n = 0;
+    #if defined(STRATA_HAVE_SVD_INT8)
+    if (strata::kernels::svd_budget() == 0)
+#endif
     if (!(g_kv_elastic && p.mode == 0))   // the elastic K/V's pools are in their own VMM range
         n += kv_pool_bytes(s, p.slots, g_kv_hybrid && ring_cells <= 0,
                            g_kv_int8 || g_kv_hybrid) + 4 * 16;   // K/V pools (the VRAM slots)
@@ -825,6 +828,20 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     const uint64_t rows = (uint64_t) p.slots * s.n_head_kv * s.page_size;   // VRAM rows: the slots
     const uint64_t q4_row = strata::kernels::kv_q4_bytes_per_head((int) s.head_dim);
     st.kv_elastic = -1;
+#if defined(STRATA_HAVE_SVD_INT8)
+    if (strata::kernels::svd_budget() > 0) {
+        if(g.n_head!=24 || g.n_head_kv!=2 || g.head_dim!=256 || ring_cells || p.mode!=0) {
+            std::fprintf(stderr,"SVD INT8 requires 24 query heads, 2 KV heads, head_dim=256 and resident main KV\n");return 0;
+        }
+        std::string error;
+        if (!strata::kernels::svd_cache_init(st.svd, max_cells, strata::kernels::svd_budget(), error)) {
+            std::fprintf(stderr, "%s\n", error.c_str()); return 0;
+        }
+        st.kv_svd = true;
+        std::fprintf(stderr, "strata SVD: rank=%d segments=%d main_capacity_bytes=%llu tail_bytes=%d\n",
+            st.svd.rank, st.svd.segments, (unsigned long long)(st.svd.segments * strata::kernels::svd_segment_bytes(st.svd.rank)), 4096*512*4);
+    } else
+#endif
     if (g_kv_elastic && p.mode == 0) {
         // the elastic K/V: each array at a chunk boundary of the state's own range, the first cells mapped
         const uint64_t slot_rows = (uint64_t) s.n_head_kv * s.page_size;
@@ -993,6 +1010,10 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
     // an elastic state zeroes what is mapped (the rest is zeroed when it is mapped)
     const int64_t live_slots = st.kv_elastic >= 0 ? pool_slots_mapped(*g_pools[(size_t) st.kv_elastic]) : st.n_slots;
     const size_t rows = (size_t) live_slots * s.n_head_kv * s.page_size;
+#if defined(STRATA_HAVE_SVD_INT8)
+    if (st.kv_svd) strata::kernels::svd_cache_reset(st.svd);
+    else
+#endif
     if (st.kv_hybrid) {
         cudaMemsetAsync(st.k_q, 0, rows * s.head_dim, cs);
         cudaMemsetAsync(st.k_scale, 0, rows * (s.head_dim / strata::kernels::KV_Q8_GROUP) * 2, cs);
@@ -1227,6 +1248,10 @@ if (!gemv_quantized(*w_attnk, p_k, f_k, b.x_q8_0, b.x_q8k, b.kcur, g.n_embd, g.n
 // EVERY ENTRY POINT FROM HERE ON IS THE CAPTURABLE ONE: the per-token counts come from `st.step` and every
 // launch is sized from a capacity in `st`/`b`, so this sequence can be captured and replayed.  The
 // host-scalar wrappers would be correct here today and silently wrong in a graph.
+#if defined(STRATA_HAVE_SVD_INT8)
+if (st.kv_svd) strata::kernels::svd_append_step(st.svd,b.kcur,b.vcur,st.step,stream);
+else
+#endif
 if (st.kv_hybrid) {
     // K8V4: only V is rotated (kv_q4.hpp's H); the scores pair unrotated q with unrotated INT8 K, and the
     // output - a mix of rotated values - is rotated back after attention. Each append/gather call folds the
@@ -1284,6 +1309,11 @@ int64_t max_blocks = (st.max_cells / s.idx_block) + 2;
     // KV streaming: every block the selection names is made resident before anything reads it
     qsa_kv_resolve(st, g, b.ids, st.step, 1, cap, stream);
     if (st.kv_rot) strata::kernels::fwht256_inplace_cuda(b.qcur, g.n_head, stream);   // <Hq, Hk> = <q, k>
+#if defined(STRATA_HAVE_SVD_INT8)
+    if (st.kv_svd) {
+        if (!strata::kernels::svd_attend(st.svd,b.qcur,b.ids,st.step,(int)cap,1,b.attn,stream,err)) return false;
+    } else
+#endif
     if (g_fast_attn && !native_flash_attn_short && dump == nullptr) {
         const strata::kernels::QsaAttnPools pools = qsa_attn_pools(st);
         strata::kernels::qsa_decode_attn_step(b.qcur, pools, b.ids, st.step, cap, s, b.attn_scratch, b.attn, stream);

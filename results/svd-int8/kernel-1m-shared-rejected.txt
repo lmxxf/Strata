@@ -1,0 +1,2 @@
+{"rank":111,"segments":2,"tail":17,"max_abs_error":6.07161797e-07,"passed":true}
+{"test":"synthetic_1m_sparse_attention","queries":9,"selected":2048,"batch_ms":11.672930,"per_query_ms":1.296992}

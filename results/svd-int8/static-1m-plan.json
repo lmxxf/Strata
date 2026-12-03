@@ -1,0 +1,30 @@
+{
+  "type": "static_plan_not_measurement",
+  "tokens": 1048576,
+  "indexer_bytes": 1610625024,
+  "rope_table_bytes": 268435456,
+  "modes": [
+    {
+      "mode": "svd-int8-12.5",
+      "rank": 111,
+      "main_capacity_bytes": 3194277888,
+      "exact_tails_bytes": 100663296,
+      "shared_attention_scratch_bytes": 50923008
+    },
+    {
+      "mode": "svd-int8-18.75",
+      "rank": 168,
+      "main_capacity_bytes": 4808736768,
+      "exact_tails_bytes": 100663296,
+      "shared_attention_scratch_bytes": 50923008
+    },
+    {
+      "mode": "int8",
+      "main_capacity_bytes": 13287555072
+    },
+    {
+      "mode": "fp16",
+      "main_capacity_bytes": 25769803776
+    }
+  ]
+}

@@ -2372,6 +2372,11 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                 if (!sidem) idx_snap(cs);
                 // #783 PR-d (stuchapin909): the window's K/V cells in one launch per pool instead of one per token (a
                 // batch's rows each have their own K/V, so that case keeps the loop)
+#if defined(STRATA_HAVE_SVD_INT8)
+                if(st.kv_svd) {
+                    for(int t=tb;t<te;++t) svd_append_step(st.svd,kcur_+t*NKV*HD,vcur_+t*NKV*HD,step_+t*kStepCount,cs);
+                } else
+#endif
                 if (dec_batch && !g_no_batch_kv && !batch_rec_) {
                     const int32_t* step_b = step_ + tb * kStepCount;
                     const float* kc_b = kcur_ + tb * NKV * HD;
@@ -2440,6 +2445,15 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                     if (!sidem) idx_query(cs);
                 }
                 stamp(l, 10, grp);
+#if defined(STRATA_HAVE_SVD_INT8)
+                if(st.kv_svd) {
+                    if(!sidem) idx_select(cs);
+                    else if(cudaStreamWaitEvent(cs,mjoin_,0)!=cudaSuccess){err="SVD indexer join failed";return false;}
+                    if(side_proj && cudaStreamWaitEvent(cs,pjoin_,0)!=cudaSuccess){err="SVD query join failed";return false;}
+                    if(qbr)join(0);
+                    if(!svd_attend(st.svd,qcur_+tb*NH*HD,sel_+(size_t)tb*cap_,step_+tb*kStepCount,(int)cap_,n,attn_+tb*NH*HD,cs,err))return false;
+                } else
+#endif
                 if (stream_opt_ok) {
                     if (!sidem) idx_select(cs);
                     else if (cudaStreamWaitEvent(cs, mjoin_, 0) != cudaSuccess) {
@@ -3798,6 +3812,9 @@ static inline void metal_fold_nf(uint32_t nf_mask, uint32_t scan, int T, const i
 
 bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user, int32_t* out,
                    std::string& err) {
+#if defined(STRATA_HAVE_SVD_INT8)
+    if(strata::kernels::svd_budget()>0 && T!=1){err="SVD INT8 supports single-token verification only";return false;}
+#endif
     const bool measure = spec_measure_;
     // Clear this borrow and propagated stage borrows on every exit.
     struct ProposalBorrow {
@@ -4629,6 +4646,16 @@ bool Verifier::commit(int n_keep, std::string& err) {
             ss_->ple_prev[0] = ss_->ple_prev[1];
             ss_->ple_prev[1] = last_tokens_[t];
         }
+#if defined(STRATA_HAVE_SVD_INT8)
+    if(strata::kernels::svd_budget()>0) {
+        for(int64_t j=0;j<ss_->qsa_alloc;++j){
+            auto& st=ss_->qsa_states[ss_->qsa_ord0+j];
+            if(!st.kv_svd)continue;
+            st.svd.tail_rows=int((last_pos0_+n_keep-1)%4096)+1;
+            if(st.svd.tail_rows==4096 && !strata::kernels::svd_seal(st.svd,cs_,err))return false;
+        }
+    }
+#endif
     ms_commit += ms_since(t0);
     return next_ == nullptr || next_->commit(n_keep, err);
 }

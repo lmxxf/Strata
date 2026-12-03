@@ -1,0 +1,54 @@
+{
+  "seed": 20261203,
+  "input_tokens": 1048576,
+  "document_tokens": 1048510,
+  "question_tokens": 66,
+  "sealed_full_segments": 255,
+  "exact_document_tail": 4030,
+  "positions": [
+    52425,
+    187233,
+    322042,
+    456850,
+    591659,
+    726467,
+    861276,
+    996084
+  ],
+  "expected": [
+    [
+      "TARGET_00",
+      "945471506"
+    ],
+    [
+      "TARGET_01",
+      "134807734"
+    ],
+    [
+      "TARGET_02",
+      "048010655"
+    ],
+    [
+      "TARGET_03",
+      "961640763"
+    ],
+    [
+      "TARGET_04",
+      "187753544"
+    ],
+    [
+      "TARGET_05",
+      "333168737"
+    ],
+    [
+      "TARGET_06",
+      "291018212"
+    ],
+    [
+      "TARGET_07",
+      "332139223"
+    ]
+  ],
+  "prompt_sha256": "471db8e78150e9b0a170fbb711e47eb93a3e1dd80cc6afb8b17c2b9163f4f1ae",
+  "tokenizer_pre": "qwen35"
+}
