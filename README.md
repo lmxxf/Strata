@@ -13,7 +13,7 @@ cd Strata
 
 Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。脚本自动检测 GPU、准备依赖与引擎、
 断点续传并校验模型、构建 pack、准备 MTP 资产，然后启动本地服务。已有文件会复用。
-需可用的 AMD 显卡驱动，建议至少 100GB 空闲磁盘；首次安装编译工具可能需要系统安装权限。
+Windows 自动选择 CUDA/HIP，也可传 `--backend cuda` 或 `--backend hip`。NVIDIA 需已安装可用的 CUDA Toolkit（本次13.0.2）、MSVC x64 与 Windows SDK；AMD 路径需可用驱动。建议至少100GB空闲磁盘。
 **Windows 入口已真机验证；Linux 入口已做脚本检查，尚未做 Linux AMD 真机验收。**
 
 看到 **READY / 服务已就绪** 后：
@@ -27,7 +27,31 @@ Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。脚本自动检测 GPU、
 默认配置为双头联合 SVD、INT8 坐标与基底、16% 满块预算（r=143）、尺度重分配和 YaRN 4×。
 这是单用户文本预设：MTP 文件自动准备，但当前不启用推测解码或持久 KV 会话快照。
 
-## 真机长文结果
+## Windows RTX 5090 同卷实测（2026-12-05）
+
+客厅主机：Core Ultra 9 285H、RTX 5090 32GB、64GB RAM，实测 PCIe 4.0 ×4、H2D 6.9 GB/s。
+CUDA 13.0.2 / cuBLAS / cuSOLVER 与 HIP 共用 SVD 实现；16%、r=143、YaRN 4×，严格提问前 SEAL。
+考卷、评分器、20 GiB RAM 专家预算、15 workers 与 AMD 对齐。以下为整机提速，包含 CPU、内存与后端默认调度差异。
+
+| 总输入 | 精确配对 | 预填充 min | 预填充 tok/s | 解码 tok/s | 对AMD预填充 / 解码提速 | 专家槽 / GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 262,144 | 8/8 | 6.80 | 642.78 | 36.50 | 1.23× / 1.49× | 18,406 / 23.70 |
+| 524,288 | 8/8 | 17.65 | 495.13 | 38.01 | 1.42× / 1.82× | 17,459 / 22.48 |
+| 1,048,576 | 8/8 | 45.79 | 381.68 | 28.69 | 3.68× / 1.87× | 15,297 / 19.69 |
+
+同机完整 1M 对照：SVD 相对原版 INT8 预填充 **0.29×**、解码 **1.13×**，多留 **6,485 个专家槽 / 8.35 GiB**。倍率小于 1 表示更慢。
+
+原版 INT8 同卷也是 **8/8**，预填充 **13.28 分钟 / 1315.89 tok/s**，解码 **25.47 tok/s**。本机追求首次读入速度时，原版 INT8 明显更快；SVD 的更多专家槽并未抵消其计算开销。
+
+YaRN 短卷：4,096 文档词元事实 10/10，逐字 2/2；32,768 文档词元事实 8/10，逐字 1/2。
+Native 短卷：4,096 文档词元事实 10/10，逐字 2/2；32,768 文档词元事实 9/10，逐字 1/2。
+
+短卷标签不含额外问题/模板词元，长卷标签为总输入。完整显存/RAM分账、默认INT8容量探针、
+50次原始记录和全部精确倍率见 [5090实测报告](results/cuda5090/REPORT.md) 与
+[复现脚本](experiments/cuda5090/README.md)。CUDA 数值门禁最大误差 8.98e-7，HIP 回归 8.21e-7，
+均相对压缩后因子的 CPU oracle；不代表有损压缩等同原始 KV。根级入口已实际 HTTP 200 / SERVICE_OK。
+
+## RX 9070 XT 真机长文结果
 
 主机：Core Ultra 7 270K Plus + 48 GiB RAM + RX 9070 XT；Q2_0 两分片共 66.4 GB。
 基于 Strata engine 0.1.72，ROCm 10.2.0a20260930。桌面应用保留运行。
@@ -93,7 +117,7 @@ Native 1M 在 192 个新词元的统一输出预算耗尽时停止，出现错�
 Native Windows RX 9070 XT, 48 GiB system RAM, Qwen3.8-Flash-Next Q2_0:
 **1,048,576-token blind retrieval completed, YaRN 8/8; Native 2/8.**
 Run the root `run-1m-16g.bat` (Windows) or `./run-1m-16g.sh` (x86_64 Linux).
-The launcher builds the opt-in HIP engine, resumes verified downloads, prepares the
+The launcher auto-selects CUDA/HIP on Windows (HIP on Linux), resumes verified downloads, prepares the
 pack and MTP assets, and starts a localhost OpenAI-compatible service. Windows was
 hardware-tested; Linux AMD execution was not tested in this campaign.
 The 1M YaRN prefill took 168.37 minutes. This preset is text-only and serial, with

@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $env:PYTHONUTF8='1'
 $env:PYTHONIOENCODING='utf-8'
 $python=$null
-foreach($candidate in @("$PSScriptRoot\.venv-1m\Scripts\python.exe",'C:\Strata-Lab\Strata\.venv\Scripts\python.exe',"$env:LOCALAPPDATA\Programs\Python\Python312\python.exe")){
+foreach($candidate in @("$PSScriptRoot\.venv-1m\Scripts\python.exe",'C:\Strata-Lab\Strata\.venv\Scripts\python.exe','C:\Strata-Lab\Python\python.exe',"$env:LOCALAPPDATA\Programs\Python\Python312\python.exe")){
     if(Test-Path $candidate){$python=$candidate;break}
 }
 if(-not $python){

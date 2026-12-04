@@ -1,0 +1,11 @@
+{
+  "records": 50,
+  "completed_inference": 44,
+  "svd_sealed_inference": 43,
+  "allocation_probes": 6,
+  "memory_records": 50,
+  "all_source_hashes_unchanged": true,
+  "python_syntax": "passed",
+  "independent_scoring": "passed",
+  "both_long_backends_8_of_8": true
+}

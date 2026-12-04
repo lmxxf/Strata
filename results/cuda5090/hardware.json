@@ -1,0 +1,9 @@
+{
+    "cpu":  "Intel(R) Core(TM) Ultra 9 285H",
+    "cores":  16,
+    "logical_processors":  16,
+    "ram_bytes":  68208013312,
+    "os":  "Microsoft Windows 11 Pro Insider Preview",
+    "os_build":  "26300",
+    "gpu":  "NVIDIA GeForce RTX 5090, 32607 MiB, 621.40, 1, 4, 4, 16"
+}

@@ -1,0 +1,145 @@
+DIRECTORY D:\DLSSNR-Lab
+D:\DLSSNR-Lab\active-mode-v105-20261017T180134Z-1c98f80e
+D:\DLSSNR-Lab\blend-candidates-v30-r1-20261014T194629Z-ef9139
+D:\DLSSNR-Lab\blend-reduction-v32-r1-20261014T204638Z-719a50
+D:\DLSSNR-Lab\block0-chain-v13-r1-20261014T041655Z-134e49
+D:\DLSSNR-Lab\block1-chain10-v16-r1-20261014T064927Z-a1bbff
+D:\DLSSNR-Lab\block1-chain12-v19-r1-20261014T091714Z-f07c75
+D:\DLSSNR-Lab\block1-export-v18-r1-20261014T083848Z-fad8ab
+D:\DLSSNR-Lab\block1-heads-v17-r1-20261014T073244Z-8e173c
+D:\DLSSNR-Lab\bot1-output-v12-r1-20261014T033923Z-087cc2
+D:\DLSSNR-Lab\candidate-network-v37-r1-20261014T231653Z-ac368e
+D:\DLSSNR-Lab\central-warp-v14-r1-20261014T053247Z-aecfbd
+D:\DLSSNR-Lab\chain10-v7-r1-20261013T140212Z-3be51f
+D:\DLSSNR-Lab\cuda-fp32-v22-r1-20261014T120246Z-bd2ecc
+D:\DLSSNR-Lab\directed-multiply-v38-r1-20261015T003208Z-29a867
+D:\DLSSNR-Lab\directed-multiply-v39-r1-20261015T010148Z-70427d
+D:\DLSSNR-Lab\division-repair-v31-r1-20261014T201649Z-5b1517
+D:\DLSSNR-Lab\downsample-v41-r1-20261015T030155Z-11f4ab
+D:\DLSSNR-Lab\downsample-v42-r1-20261015T034657Z-4f315a
+D:\DLSSNR-Lab\ex2-dense-v46-r1-20261015T074728Z-6d0769
+D:\DLSSNR-Lab\ex2-quantization-v45-r1-20261015T063242Z-f43777
+D:\DLSSNR-Lab\ex2-reduction-v44-r1-20261015T054719Z-6d9ea2
+D:\DLSSNR-Lab\half-sampler-v92-20261017T063236Z-88ae0e5d
+D:\DLSSNR-Lab\heads-contraction-v11-r1-20261014T023407Z-476924
+D:\DLSSNR-Lab\input-blend-network-v63-20261016T070241Z-4a9bc7
+D:\DLSSNR-Lab\input-motion-v52-r1-20261015T163217Z-310151
+D:\DLSSNR-Lab\input-prev-interm-blend-v62-20261016T034650Z-b47c01
+D:\DLSSNR-Lab\input-prev-interm-v61-20261016T021726Z-a63e53
+D:\DLSSNR-Lab\input-prev-motion-v60-20261016T012935Z-832e3c
+D:\DLSSNR-Lab\interm-scatter-v55-r1-20261015T194728Z-4eea00
+D:\DLSSNR-Lab\interm-weights-blend-v57-20261015T213209Z-560f08
+D:\DLSSNR-Lab\interm-weights-v56-r2-20261015T204640Z-51a759
+D:\DLSSNR-Lab\network-core-v20-r1-20261014T101736Z-f25f34
+D:\DLSSNR-Lab\network-output-v29-r1-20261014T184830Z-b68152
+D:\DLSSNR-Lab\ngx-capability-keys-v70-20261016T160205Z-d94ca784
+D:\DLSSNR-Lab\ngx-create-zero-scratch-v71-20261016T164659Z-1d05f1c7
+D:\DLSSNR-Lab\ngx-dl1-boundaries-v80-20261016T234724Z-b5aaa6bd
+D:\DLSSNR-Lab\ngx-evaluate-frames-v73-20261016T183203Z-4ca54cc6
+D:\DLSSNR-Lab\ngx-host-preflight-v64-20261016T094956Z-1a87ce5e
+D:\DLSSNR-Lab\ngx-internal-buffers-v77-20261016T220211Z-337459bc
+D:\DLSSNR-Lab\ngx-launch-observer-v75-20261016T203149Z-82340cee
+D:\DLSSNR-Lab\ngx-launch-observer-v76-20261016T210148Z-4522b2f0
+D:\DLSSNR-Lab\ngx-nonzero-motion-v87-20261017T033304Z-6832098b
+D:\DLSSNR-Lab\ngx-proxy-create-v72-20261016T173154Z-a456c2d1
+D:\DLSSNR-Lab\ngx-runtime-identity-v65-20261016T104754Z-cfddcecd
+D:\DLSSNR-Lab\ngx-shutdown-abi-v66-20261016T114713Z-7235044b
+D:\DLSSNR-Lab\ngx-shutdown-owner-v68-20261016T140307Z-af8a626b
+D:\DLSSNR-Lab\ngx-shutdown-wait-v67-20261016T121746Z-e222668f
+D:\DLSSNR-Lab\ngx-shutdown-worker-v69-20261016T150235Z-fdc6fdc6
+D:\DLSSNR-Lab\ngx-temporal-reference-v74-20261016T191650Z-f9e9444e
+D:\DLSSNR-Lab\ngx-texture-bindings-v84-20261017T014718Z-f2fe39d8
+D:\DLSSNR-Lab\ngx-texture-bindings-v85-
+D:\DLSSNR-Lab\ngx-texture-bindings-v85-20261017T023241Z-042b273a
+D:\DLSSNR-Lab\normalized-fp32-v40-r1-20261015T021706Z-f56d3d
+D:\DLSSNR-Lab\nvidia-5090-friend-chain4-v6-20261013-1929
+D:\DLSSNR-Lab\nvidia-5090-friend-conv64-v5-20261013-1749
+D:\DLSSNR-Lab\nvidia-5090-friend-probe-20261013
+D:\DLSSNR-Lab\nvidia-5090-friend-probe-v2-20261013-1257
+D:\DLSSNR-Lab\nvidia-5090-friend-probe-v3-20261013-0306
+D:\DLSSNR-Lab\nvidia-5090-friend-probe-v4-20261013-1634
+D:\DLSSNR-Lab\output-pull-v21-r1-20261014T111714Z-adb067
+D:\DLSSNR-Lab\output-pull-v23-r1-20261014T130234Z-58d723
+D:\DLSSNR-Lab\output-push-v27-r1-20261014T171612Z-ea9407
+D:\DLSSNR-Lab\output-tail-v28-r1-20261014T180159Z-d4d9bf
+D:\DLSSNR-Lab\point-blend-v34-r1-20261014T214644Z-126579
+D:\DLSSNR-Lab\point-boundary-v33-r1-20261014T211645Z-f654fd
+D:\DLSSNR-Lab\point-range-v35-r1-20261014T221624Z-4f9d03
+D:\DLSSNR-Lab\prev-inpaint-v58-20261015T223213Z-f8a649
+D:\DLSSNR-Lab\prev-motion-v59-20261015T233159Z-fbdca1
+D:\DLSSNR-Lab\prev-pull-middle-v49-r1-20261015T113244Z-f19c6d
+D:\DLSSNR-Lab\prev-push-fine-v50-r2-20261015T123219Z-c9cda0
+D:\DLSSNR-Lab\prev-push-v51-r1-20261015T144804Z-652e8d
+D:\DLSSNR-Lab\prev-scatter-v53-r1-20261015T172448Z-55e9ab
+D:\DLSSNR-Lab\prev-unpack-v54-r1-20261015T183231Z-ed84a8
+D:\DLSSNR-Lab\pull-middle-v25-r1-20261014T150245Z-7cac0d
+D:\DLSSNR-Lab\pull-middle-v25-r1-preparation-placeholder
+D:\DLSSNR-Lab\push-fine-v26-r1-20261014T161625Z-9d0680
+D:\DLSSNR-Lab\quality-ex2-v43-r2-20261015T044659Z-4f73cc
+D:\DLSSNR-Lab\quality-weights-v48-r2-20261015T104736Z-4fba18
+D:\DLSSNR-Lab\reciprocal-v24-r1-20261014T140240Z-535e69
+D:\DLSSNR-Lab\RR_Contrast_20261112
+D:\DLSSNR-Lab\RR_Contrast_v2_motion_20261112
+D:\DLSSNR-Lab\stem0-chain11-v8-r1-20261013T144700Z-cfb33e
+D:\DLSSNR-Lab\stem18-v15-r1-20261014T060745Z-eaaa8b
+D:\DLSSNR-Lab\upsample-contraction-v10-r1-20261014T014500Z-832f47
+D:\DLSSNR-Lab\upsample-heads-v9-r1-20261014T005241Z-9fd005
+D:\DLSSNR-Lab\warp-weights-v47-r1-20261015T093206Z-f268f6
+DIRECTORY D:\TOOLS
+D:\TOOLS\desktop
+D:\TOOLS\ILIFEQC_TEST
+DIRECTORY C:\AI\qkv-compression
+C:\AI\qkv-compression\docs
+C:\AI\qkv-compression\models
+C:\AI\qkv-compression\results
+C:\AI\qkv-compression\runs
+C:\AI\qkv-compression\scripts
+C:\AI\qkv-compression\src
+C:\AI\qkv-compression\tests
+C:\AI\qkv-compression\vendor
+DIRECTORY C:\Program Files
+C:\Program Files\AIPC
+C:\Program Files\Clash Verge
+C:\Program Files\Common Files
+C:\Program Files\dotnet
+C:\Program Files\Hyper-V
+C:\Program Files\Internet Explorer
+C:\Program Files\Microsoft GameInput
+C:\Program Files\Microsoft PIX
+C:\Program Files\ModifiableWindowsApps
+C:\Program Files\MSBuild
+C:\Program Files\MuMuNxVbox
+C:\Program Files\Netease
+C:\Program Files\NVIDIA Corporation
+C:\Program Files\Reference Assemblies
+C:\Program Files\Tencent
+C:\Program Files\Windows Defender
+C:\Program Files\Windows Defender Advanced Threat Protection
+C:\Program Files\Windows Mail
+C:\Program Files\Windows Media Player
+C:\Program Files\Windows NT
+C:\Program Files\Windows Photo Viewer
+C:\Program Files\WindowsPowerShell
+C:\Program Files\XboxService
+C:\Program Files\伏特修改器
+DIRECTORY D:\Program Files
+D:\Program Files\AMD
+D:\Program Files\Common Files
+D:\Program Files\Internet Explorer
+D:\Program Files\Microsoft Office
+D:\Program Files\Microsoft Office 15
+D:\Program Files\ModifiableWindowsApps
+D:\Program Files\MSBuild
+D:\Program Files\Reference Assemblies
+D:\Program Files\Windows Defender
+D:\Program Files\Windows Defender Advanced Threat Protection
+D:\Program Files\Windows Mail
+D:\Program Files\Windows Media Player
+D:\Program Files\Windows NT
+D:\Program Files\Windows Photo Viewer
+D:\Program Files\WindowsPowerShell
+FILES D:\DLSSNR-Lab\build-tools
+FILES D:\DLSSNR-Lab\cuda
+FILES D:\TOOLS\cuda
+FILES C:\AI\qkv-compression\.venv\Scripts
+{"CimClass":{"CimSuperClassName":"CIM_Processor","CimSuperClass":"ROOT/cimv2:CIM_Processor","CimClassProperties":"Caption Description InstallDate Name Status Availability ConfigManagerErrorCode ConfigManagerUserConfig CreationClassName DeviceID ErrorCleared ErrorDescription LastErrorCode PNPDeviceID PowerManagementCapabilities PowerManagementSupported StatusInfo SystemCreationClassName SystemName AddressWidth CurrentClockSpeed DataWidth Family LoadPercentage MaxClockSpeed OtherFamilyDescription Role Stepping UniqueId UpgradeMethod Architecture AssetTag Characteristics CpuStatus CurrentVoltage ExtClock L2CacheSize L2CacheSpeed L3CacheSize L3CacheSpeed Level Manufacturer NumberOfCores NumberOfEnabledCore NumberOfLogicalProcessors PartNumber ProcessorId ProcessorType Revision SecondLevelAddressTranslationExtensions SerialNumber SocketDesignation ThreadCount Version VirtualizationFirmwareEnabled VMMonitorModeExtensions VoltageCaps","CimClassQualifiers":"Locale = 1033 UUID = \"{8502C4BB-5FBB-11D2-AAC1-006008C78BC7}\" dynamic = True provider = \"CIMWin32\"","CimClassMethods":"SetPowerState Reset","CimSystemProperties":"Microsoft.Management.Infrastructure.CimSystemProperties"},"CimInstanceProperties":["Caption = \"Intel64 Family 6 Model 197 Stepping 2\"","Description = \"Intel64 Family 6 Model 197 Stepping 2\"","InstallDate","Name = \"Intel(R) Core(TM) Ultra 9 285H\"","Status = \"OK\"","Availability = 3","ConfigManagerErrorCode","ConfigManagerUserConfig","CreationClassName = \"Win32_Processor\"","DeviceID = \"CPU0\"","ErrorCleared","ErrorDescription","LastErrorCode","PNPDeviceID","PowerManagementCapabilities","PowerManagementSupported = False","StatusInfo = 3","SystemCreationClassName = \"Win32_ComputerSystem\"","SystemName = \"NUCBOX_EVO-T1\"","AddressWidth = 64","CurrentClockSpeed = 2900","DataWidth = 64","Family = 775","LoadPercentage = 8","MaxClockSpeed = 2900","OtherFamilyDescription","Role = \"CPU\"","Stepping","UniqueId","UpgradeMethod = 83","Architecture = 9","AssetTag = \"To Be Filled By O.E.M.\"","Characteristics = 236","CpuStatus = 1","CurrentVoltage = 9","ExtClock = 100","L2CacheSize = 28672","L2CacheSpeed","L3CacheSize = 24576","L3CacheSpeed = 0","Level = 6","Manufacturer = \"GenuineIntel\"","NumberOfCores = 16","NumberOfEnabledCore = 16","NumberOfLogicalProcessors = 16","PartNumber = \"To Be Filled By O.E.M.\"","ProcessorId = \"BFEBFBFF000C0652\"","ProcessorType = 3","Revision","SecondLevelAddressTranslationExtensions = False","SerialNumber = \"To Be Filled By O.E.M.\"","SocketDesignation = \"U3E1\"","ThreadCount = 16","Version = \"\"","VirtualizationFirmwareEnabled = False","VMMonitorModeExtensions = False","VoltageCaps"],"CimSystemProperties":{"Namespace":"root/cimv2","ServerName":"NUCBOX_EVO-T1","ClassName":"Win32_Processor","Path":null},"Caption":"Intel64 Family 6 Model 197 Stepping 2","Description":"Intel64 Family 6 Model 197 Stepping 2","InstallDate":null,"Name":"Intel(R) Core(TM) Ultra 9 285H","Status":"OK","Availability":3,"ConfigManagerErrorCode":null,"ConfigManagerUserConfig":null,"CreationClassName":"Win32_Processor","DeviceID":"CPU0","ErrorCleared":null,"ErrorDescription":null,"LastErrorCode":null,"PNPDeviceID":null,"PowerManagementCapabilities":null,"PowerManagementSupported":false,"StatusInfo":3,"SystemCreationClassName":"Win32_ComputerSystem","SystemName":"NUCBOX_EVO-T1","AddressWidth":64,"CurrentClockSpeed":2900,"DataWidth":64,"Family":775,"LoadPercentage":8,"MaxClockSpeed":2900,"OtherFamilyDescription":null,"Role":"CPU","Stepping":null,"UniqueId":null,"UpgradeMethod":83,"Architecture":9,"AssetTag":"To Be Filled By O.E.M.","Characteristics":236,"CpuStatus":1,"CurrentVoltage":9,"ExtClock":100,"L2CacheSize":28672,"L2CacheSpeed":null,"L3CacheSize":24576,"L3CacheSpeed":0,"Level":6,"Manufacturer":"GenuineIntel","NumberOfCores":16,"NumberOfEnabledCore":16,"NumberOfLogicalProcessors":16,"PartNumber":"To Be Filled By O.E.M.","ProcessorId":"BFEBFBFF000C0652","ProcessorType":3,"Revision":null,"SecondLevelAddressTranslationExtensions":false,"SerialNumber":"To Be Filled By O.E.M.","SocketDesignation":"U3E1","ThreadCount":16,"Version":"","VirtualizationFirmwareEnabled":false,"VMMonitorModeExtensions":false,"VoltageCaps":null,"PSComputerName":null}

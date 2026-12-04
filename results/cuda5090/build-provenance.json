@@ -1,0 +1,6 @@
+{
+  "svd": "C:\\Strata-Lab\\build-cuda-svd\\strata.exe",
+  "baseline": "C:\\Strata-Lab\\build-cuda-baseline\\strata.exe",
+  "svd_sha256": "c35709bcbb8d995c7e2c037d388976587e6e80c8a4c3647b0cd60cf416473986",
+  "baseline_sha256": "be0df49e35d968df843d49a3a9c4b1238c07fa34e6c672decb6c6eae7aecd376"
+}

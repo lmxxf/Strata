@@ -1,0 +1,1 @@
+2026-12-05 pre-test idle query: RTX 5090; PCIe gen.current=1 (idle), gen.max=4; width.current=4; width.max=16; power.limit=575 W. CPU=Core Ultra 9 285H. Runtime loaded-state link must also be sampled.

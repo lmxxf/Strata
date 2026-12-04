@@ -1,0 +1,81 @@
+[
+    {
+        "FullName":  "C:\\Strata-Lab\\Strata-data\\models"
+    },
+    {
+        "FullName":  "C:\\Strata-Lab\\Strata-data\\mtp"
+    },
+    {
+        "FullName":  "C:\\Strata-Lab\\Strata-data\\packs"
+    }
+]
+[
+    {
+        "Name":  "blind-32k"
+    },
+    {
+        "Name":  "blind-4k"
+    },
+    {
+        "Name":  "input-1m"
+    },
+    {
+        "Name":  "input-256k"
+    },
+    {
+        "Name":  "input-512k"
+    },
+    {
+        "Name":  "input-8k"
+    }
+]
+[
+    {
+        "Name":  "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf",
+        "Length":  37623740192
+    },
+    {
+        "Name":  "Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf",
+        "Length":  28800138432
+    }
+]
+[
+    {
+        "Name":  "tokenizer",
+        "Length":  null
+    },
+    {
+        "Name":  "campaign-source.json",
+        "Length":  381
+    },
+    {
+        "Name":  "conversions.json",
+        "Length":  320
+    },
+    {
+        "Name":  "dense.bin",
+        "Length":  1485606400
+    },
+    {
+        "Name":  "index.txt",
+        "Length":  93561
+    },
+    {
+        "Name":  "native_experts.txt",
+        "Length":  3286
+    }
+]
+[
+    {
+        "FullName":  "C:\\Strata-Lab\\Python\\python.exe"
+    },
+    {
+        "FullName":  "C:\\Strata-Lab\\Python\\python3.dll"
+    },
+    {
+        "FullName":  "C:\\Strata-Lab\\Python\\python312.dll"
+    },
+    {
+        "FullName":  "C:\\Strata-Lab\\Python\\pythonw.exe"
+    }
+]

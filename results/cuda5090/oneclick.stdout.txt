@@ -1,0 +1,31 @@
++ C:\Strata-Lab\Strata\.venv-1m\Scripts\python.exe -m pip install cmake ninja
+Requirement already satisfied: cmake in c:\strata-lab\strata\.venv-1m\lib\site-packages (4.5.1)
+Requirement already satisfied: ninja in c:\strata-lab\strata\.venv-1m\lib\site-packages (1.13.2)
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: python.exe -m pip install --upgrade pip
+-- strata: compiled geometry flash_next (default)
+-- Strata: verify / batch windows hold up to 8 rows
+-- Strata: CUDA enabled, arch 120
+-- Strata: CUDA 13.0.88 cuBLASLt MXFP8 (VEC32_UE8M0) dense prefill enabled
+-- strata: pack/full/experts.bin absent - the expert arena load test is NOT registered
+-- Strata: no ggml in this build (own CPU pool, no MMQ, tests off)
+-- Strata: Blackwell mxf4nvf4 + mxf8f6f4 prompt & hardware FP4 decode kernels enabled (120a-real)
+-- Strata: Strata's own prompt kernels and the FP16 path
+-- strata tests: OFF (STRATA_BUILD_TESTS=OFF)
+-- Configuring done (2.5s)
+-- Generating done (0.2s)
+-- Build files have been written to: C:/Strata-Lab/build-cuda-svd
+ninja: no work to do.
+GPU: NVIDIA GeForce RTX 5090 (31.8 GiB), cuda device 0
++ C:\Strata-Lab\Strata\.venv-1m\Scripts\python.exe C:\Strata-Lab\Strata\experiments\svd-int8\download_model.py --output C:\Strata-Lab\Strata-data\models\Q2_0 --human-progress
+Model 1/2: SHA256 verified
+Model 2/2: SHA256 verified
+MTP assets are cached. This SVD preset currently uses exact one-token decoding (no draft proposals).
+Configuration ready. RAM expert budget: 32 GiB; input 1,048,576 + 512 response capacity.
+Starting model service; please wait for the ready message...
+READY / 服务已就绪
+浏览器: http://127.0.0.1:8087
+OpenAI API: http://127.0.0.1:8087/v1
+Model: qwen3.8-flash-next-svd-1m
+Press Ctrl+C to stop.

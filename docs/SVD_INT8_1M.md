@@ -2,11 +2,13 @@
 
 ## Scope / 范围
 
-This experimental HIP path targets Qwen3.8-Flash-Next Q2_0 on one RX 9070 XT.
+This experimental CUDA/HIP path targets Qwen3.8-Flash-Next Q2_0 on one GPU.
+Windows numerical gates cover RX 9070 XT and RTX 5090; both backends include the
+same factorization/quantization/latent-attention source.
 The native GGUF weight operators, 36 GDN layers and 12 QSA indexers remain upstream
 Strata operators. Only the main attention K/V storage and attention read path change.
 
-这是原生 Windows HIP / C++ 实现。专家可分布在 GPU 缓存、系统 RAM 缓存和 SSD；
+这是原生 Windows CUDA/HIP / C++ 实现。专家可分布在 GPU 缓存、系统 RAM 缓存和 SSD；
 N-gram 词表保留在 SSD。不是把全部 66.4 GB 权重装入 48 GB RAM。
 MTP 文件可自动准备，本预设不启用推测解码。`--spec 2` 是上游原生 pack 的窗口
 容量要求；实际每次验证一个词元，没有 MTP 或 prompt-lookup 草稿。
@@ -35,8 +37,10 @@ FP16 scale per row. One side's payload is:
 
 The Gram matrix is 512×512 FP32 (1 MiB), but total workspace is larger: it also
 contains the current block, factors and eigensolver workspace. Gram products and
-eigendecomposition run through hipBLAS/hipSOLVER on the GPU.
-The Windows package must include `solver_lib_gfx1201.kpack`, not just the solver DLLs.
+eigendecomposition run through cuBLAS/cuSOLVER (CUDA) or hipBLAS/hipSOLVER (HIP)
+on the GPU. CUDA SVD Gram products use pedantic FP32 BLAS.
+The Windows HIP package must include `solver_lib_gfx1201.kpack`, not just solver DLLs.
+CUDA 13 redistributed runtime DLLs may live in `bin/x64`; include that path.
 
 `--kv-svd-balance` transfers singular values from coordinate columns to basis rows:
 `(U Σ) Vᵀ = U (Σ Vᵀ)`. This leaves the pre-quantization approximation unchanged and
@@ -64,7 +68,7 @@ question tokens go into a new tail even when the document length is not divisibl
 log-sum-exp 合流。不能先把不同块的潜坐标相加，再只乘一个基底。
 注意力缩放仍为 `1/sqrt(256)`，不是 `1/sqrt(r)`。
 
-The current latent attention kernel is HIP SIMT. It is not presented as a WMMA
+The current shared latent attention kernel is SIMT on CUDA and HIP. It is not presented as a WMMA
 latent decoder. Upstream's weight GEMMs and eligible long-context indexer scoring
 still use their optimized GPU paths. Sparse selection does not make basis-projection
 cost disappear; measured end-to-end speed is reported rather than an assumed 8× gain.

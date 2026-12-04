@@ -1234,7 +1234,7 @@ void usage() {
                  "  --ple-sync-submit    A/B arm: submit table reads on the token thread (default: an I/O thread)\n"
                  "  --kv fp16|int8       KV storage (plan v0.3 P7): int8 codes + fp16 scale per 64 values, half the\n"
                  "                       VRAM; default fp16 until gate G-C accepts int8\n"
-                 "  --kv svd-int8        opt-in HIP joint-head SVD; --kv-svd-budget 0.125|0.1875 (default 0.1875)\n"
+                 "  --kv svd-int8        opt-in CUDA/HIP joint-head SVD; --kv-svd-budget 0.0625..0.25 (default 0.1875)\n"
                  "  --kv q4_0            4-bit K/V after a Hadamard rotation (PR #21): half of int8's memory,\n"
                  "                       slightly lower precision (see bench/results/2026-09-27-kv-q4)\n"
                  "  --kv k8v4            hybrid: INT8 K (exact attention scores) + rotated Q4_0 V, 816 B/cell\n"
@@ -5162,9 +5162,9 @@ int main(int argc, char** argv) {
         o.turn_token=-1;o.conversation_cache_mib=0;o.conversation_cache_slots=0;
         strata::kernels::svd_set_budget(o.kv_svd_budget);
         strata::kernels::svd_set_balance(o.kv_svd_balance);
-        std::fprintf(stderr,"strata SVD INT8: experimental HIP path, budget=%.6f rank=%d chunk=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget));
+        std::fprintf(stderr,"strata SVD INT8: experimental CUDA/HIP path, budget=%.6f rank=%d chunk=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget));
 #else
-        std::fprintf(stderr,"SVD INT8 requires a HIP build with STRATA_ENABLE_SVD_INT8=ON\n");return 2;
+        std::fprintf(stderr,"SVD INT8 requires a CUDA/HIP build with STRATA_ENABLE_SVD_INT8=ON\n");return 2;
 #endif
     }
     strata::core::qsa_set_kv_int8(o.kv == "int8");
@@ -18599,6 +18599,15 @@ int main(int argc, char** argv) {
                 }
             } else if (!next_line(line)) {
                 break;
+            }
+            // Explicit diagnostics only: do not add synchronization to ordinary GEN.
+            if(line=="MEMORY") {
+                size_t free_bytes=0,total_bytes=0;
+                if(cudaMemGetInfo(&free_bytes,&total_bytes)!=cudaSuccess){std::printf("ERR MEMORY query failed\n");}
+                else std::printf("MEMORY total_bytes=%llu free_bytes=%llu used_device_bytes=%llu expert_slots=%lld expert_cache_bytes=%llu\n",
+                    (unsigned long long)total_bytes,(unsigned long long)free_bytes,
+                    (unsigned long long)(total_bytes-free_bytes),(long long)xcache.slots(),(unsigned long long)xcache.bytes());
+                std::fflush(stdout);continue;
             }
 #if defined(STRATA_HAVE_SVD_INT8)
             if(line=="SEAL") {

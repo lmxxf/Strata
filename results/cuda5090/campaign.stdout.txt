@@ -1,0 +1,56 @@
+{"event": "reuse_completed", "name": "int8-probe-262144"}
+{"event": "reuse_completed", "name": "int8-probe-524288"}
+{"event": "reuse_completed", "name": "int8-probe-1048576"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_memory0_exact"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_memory0_semantic"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_memory1_exact"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_memory1_semantic"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_qa0"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_qa1"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_qa2"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_qa3"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_svg0"}
+{"event": "reuse_completed", "name": "svd-4k-yarn-dense_svg1"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_memory0_exact"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_memory0_semantic"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_memory1_exact"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_memory1_semantic"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_qa0"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_qa1"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_qa2"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_qa3"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_svg0"}
+{"event": "reuse_completed", "name": "svd-32k-yarn-dense_svg1"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_memory0_exact"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_memory0_semantic"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_memory1_exact"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_memory1_semantic"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_qa0"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_qa1"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_qa2"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_qa3"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_svg0"}
+{"event": "reuse_completed", "name": "svd-4k-none-dense_svg1"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_memory0_exact"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_memory0_semantic"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_memory1_exact"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_memory1_semantic"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_qa0"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_qa1"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_qa2"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_qa3"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_svg0"}
+{"event": "reuse_completed", "name": "svd-32k-none-dense_svg1"}
+{"event": "reuse_completed", "name": "svd-256k-yarn"}
+{"event": "reuse_completed", "name": "svd-512k-yarn"}
+{"event": "reuse_completed", "name": "svd-1m-yarn"}
+{"event": "reuse_completed", "name": "int8-1m-yarn"}
+{"event": "start", "name": "int8-exact-capacity-262144"}
+{"status": "ready", "case_id": null, "correct": null, "exact_match": null, "prefill_tps": null, "decode_tps": null, "error": null}
+{"event": "end", "name": "int8-exact-capacity-262144", "returncode": 0}
+{"event": "start", "name": "int8-exact-capacity-524288"}
+{"status": "ready", "case_id": null, "correct": null, "exact_match": null, "prefill_tps": null, "decode_tps": null, "error": null}
+{"event": "end", "name": "int8-exact-capacity-524288", "returncode": 0}
+{"event": "start", "name": "int8-exact-capacity-1048576"}
+{"status": "ready", "case_id": null, "correct": null, "exact_match": null, "prefill_tps": null, "decode_tps": null, "error": null}
+{"event": "end", "name": "int8-exact-capacity-1048576", "returncode": 0}

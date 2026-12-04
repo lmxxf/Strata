@@ -1,4 +1,4 @@
-"""One-command AMD HIP model preparation and local OpenAI-compatible service."""
+"""One-command CUDA/HIP model preparation and local OpenAI-compatible service."""
 from __future__ import annotations
 import argparse,hashlib,importlib.util,json,os,platform,re,subprocess,sys,time,urllib.request,venv
 from pathlib import Path
@@ -22,6 +22,7 @@ def bootstrap():
     os.execv(str(python),[str(python),str(Path(__file__).resolve()),*sys.argv[1:]])
 
 p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('--backend',choices=['auto','cuda','hip'],default='auto')
 p.add_argument('--data-dir',type=Path);p.add_argument('--engine',type=Path)
 p.add_argument('--port',type=int,default=8080);p.add_argument('--prepare-only',action='store_true')
 a=p.parse_args()
@@ -45,13 +46,18 @@ lab=Path('C:/Strata-Lab')
 data=a.data_dir or Path(os.environ.get('STRATA_1M_DATA_DIR') or (str(lab/'Strata-data') if WIN and (lab/'Strata-data/models/Q2_0').exists() else str(STATE/'data')))
 data=data.resolve();data.mkdir(parents=True,exist_ok=True)
 if psutil.virtual_memory().total < 46*(1<<30):raise SystemExit('This preset requires at least 48 GB installed system memory.')
-if WIN:
+backend=a.backend
+if backend=='auto':
+    import shutil
+    backend='cuda' if WIN and shutil.which('nvidia-smi') else 'hip'
+if backend=='cuda' and not WIN:raise SystemExit('The CUDA one-click builder currently targets Windows; use the normal CUDA build on Linux.')
+if WIN and backend=='hip':
     names=subprocess.check_output(['powershell','-NoProfile','-Command','Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name'],encoding='utf-8',errors='replace')
     if not any(n in names for n in ('9070','R9700')):raise SystemExit('This preset currently builds for RX 9070 / 9070 XT / R9700 (gfx1201).')
 
 def fingerprint():
     h=hashlib.sha256()
-    for folder in ('engine','terminal/tools/hip'):
+    for folder in ('engine','terminal/tools/hip','tools/oneclick'):
         for f in sorted((ROOT/folder).rglob('*')):
             if f.is_file() and (f.suffix in ('.cpp','.c','.cu','.cuh','.hip','.hpp','.h','.inc','.cmake','.py','.json') or f.name=='CMakeLists.txt'):
                 h.update(str(f.relative_to(ROOT)).encode());h.update(f.read_bytes())
@@ -62,12 +68,21 @@ def build_engine():
     receipt=STATE/'build.json';digest=fingerprint()
     if receipt.exists():
         old=json.loads(receipt.read_text(encoding='utf-8'))
-        if old.get('source')==digest and Path(old['engine']).exists() and old.get('engine_sha256')==hashlib.sha256(Path(old['engine']).read_bytes()).hexdigest():return Path(old['engine'])
+        if old.get('backend','hip')==backend and old.get('source')==digest and Path(old['engine']).exists() and old.get('engine_sha256')==hashlib.sha256(Path(old['engine']).read_bytes()).hexdigest():return Path(old['engine'])
     run([sys.executable,'-m','pip','install','cmake','ninja'])
     env=os.environ.copy()
     env['PATH']=str(Path(sys.executable).parent)+os.pathsep+env.get('PATH','')
     env.update(STRATA_HIP_ARCHS='gfx1201',STRATA_NO_VISION='1',STRATA_NO_SPLIT='1',CMAKE_BUILD_PARALLEL_LEVEL='4',STRATA_CMAKE_EXTRA='-DSTRATA_ENABLE_SVD_INT8=ON')
-    if WIN:
+    if WIN and backend=='cuda':
+        from cuda_windows import build
+        build_dir=STATE/'build-cuda'
+        prior=lab/'build-cuda-svd/CMakeCache.txt'
+        if prior.exists():
+            cache=prior.read_text(encoding='utf-8',errors='replace')
+            if 'STRATA_ENABLE_SVD_INT8:BOOL=ON' in cache and ('CMAKE_HOME_DIRECTORY:INTERNAL='+(ROOT/'engine').as_posix()) in cache:
+                build_dir=prior.parent
+        built=build(ROOT,build_dir)
+    elif WIN:
         vswhere=Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)'))/'Microsoft Visual Studio/Installer/vswhere.exe'
         vs=subprocess.check_output([str(vswhere),'-latest','-products','*','-requires','Microsoft.VisualStudio.Component.VC.Tools.x86.x64','-property','installationPath'],text=True).strip() if vswhere.exists() else ''
         if not vs:
@@ -94,31 +109,39 @@ def build_engine():
         run(['cmake','-S',ROOT/'engine','-B',STATE/'build','-DCMAKE_BUILD_TYPE=Release','-DSTRATA_ENABLE_CUDA=OFF','-DSTRATA_ENABLE_HIP=ON','-DSTRATA_ENABLE_SVD_INT8=ON','-DSTRATA_BUILD_TESTS=OFF','-DSTRATA_BUILD_SPLIT=OFF','-DCMAKE_HIP_ARCHITECTURES=gfx1201',f'-DCMAKE_HIP_COMPILER={compiler}',f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}',f'-DCMAKE_PREFIX_PATH={rocm};'+ ';'.join(str(Path(x).parent) for x in lib_dirs)])
         run(['cmake','--build',STATE/'build','--target','strata','strata-device','-j','4'])
         built=STATE/'build/strata'
-    env=os.environ.copy();env['PATH']=str(built.parent/'rocm/bin')+os.pathsep+env.get('PATH','')
+    if backend=='cuda':
+        from cuda_windows import environment
+        env=environment()
+    else:env=os.environ.copy()
+    env['PATH']=str(built.parent/'rocm/bin')+os.pathsep+env.get('PATH','')
     if not WIN and (STATE/'linux-libraries.json').exists():env['LD_LIBRARY_PATH']=os.pathsep.join(json.loads((STATE/'linux-libraries.json').read_text()))+os.pathsep+env.get('LD_LIBRARY_PATH','')
     help_result=subprocess.run([str(built),'--help'],capture_output=True,text=True,errors='replace',env=env)
     if help_result.returncode or '--kv svd-int8' not in help_result.stdout+help_result.stderr:raise SystemExit('The selected engine does not pass the SVD-enabled startup check.')
-    receipt.write_text(json.dumps(dict(source=digest,engine=str(built),engine_sha256=hashlib.sha256(built.read_bytes()).hexdigest()),indent=2),encoding='utf-8')
+    receipt.write_text(json.dumps(dict(backend=backend,source=digest,engine=str(built),engine_sha256=hashlib.sha256(built.read_bytes()).hexdigest()),indent=2),encoding='utf-8')
     return built
 
 engine=build_engine()
-probe_env=os.environ.copy()
+if backend=='cuda':
+    from cuda_windows import environment
+    probe_env=environment()
+else:probe_env=os.environ.copy()
 probe_env['PATH']=str(engine.parent/'rocm/bin')+os.pathsep+probe_env.get('PATH','')
 if not WIN and (STATE/'linux-libraries.json').exists():probe_env['LD_LIBRARY_PATH']=os.pathsep.join(json.loads((STATE/'linux-libraries.json').read_text()))+os.pathsep+probe_env.get('LD_LIBRARY_PATH','')
 device_tool=engine.parent/('strata-device.exe' if WIN else 'strata-device')
 probe=subprocess.run([str(device_tool),'--list-devices'],capture_output=True,text=True,errors='replace',env=probe_env)
-if probe.returncode:raise SystemExit('HIP could not enumerate GPUs. Check the AMD driver.\n'+probe.stderr)
+if probe.returncode:raise SystemExit('Could not enumerate GPUs. Check the selected backend driver.\n'+probe.stderr)
 blocks=re.split(r'(?=^device \d+:)',probe.stdout,flags=re.M)
 choices=[]
 for block in blocks:
-    match=re.search(r'^device (\d+):([^\n]+)\n\s*arch gfx1201, ([0-9.]+) GiB',block)
+    pattern=r'^device (\d+):([^\n]+)\n\s*arch gfx1201, ([0-9.]+) GiB' if backend=='hip' else r'^device (\d+):([^\n]+)\n\s*compute capability [0-9.]+, ([0-9.]+) GiB'
+    match=re.search(pattern,block)
     if match and 'cannot run:' not in block and float(match[3])>=15:choices.append((int(match[1]),match[2].strip(),float(match[3])))
-if not choices:raise SystemExit('No supported gfx1201 GPU with at least 16 GB was found.\n'+probe.stdout)
+if not choices:raise SystemExit('No supported selected-backend GPU with at least 16 GB was found.\n'+probe.stdout)
 selected=max(choices,key=lambda x:x[2]);gpu_args=[]
-if os.environ.get('HIP_VISIBLE_DEVICES') or os.environ.get('ROCR_VISIBLE_DEVICES'):
+if os.environ.get('HIP_VISIBLE_DEVICES') or os.environ.get('ROCR_VISIBLE_DEVICES') or os.environ.get('CUDA_VISIBLE_DEVICES'):
     if selected[0]!=0:raise SystemExit('The explicit GPU visibility override does not put the supported GPU first. Clear it or select that GPU explicitly.')
 else:gpu_args=['--gpu',str(selected[0])]
-print(f'GPU: {selected[1]} ({selected[2]:.1f} GiB), HIP device {selected[0]}',flush=True)
+print(f'GPU: {selected[1]} ({selected[2]:.1f} GiB), {backend} device {selected[0]}',flush=True)
 models=data/'models/Q2_0';pack=data/'packs/q2_0';campaign=ROOT/'experiments/svd-int8'
 run([sys.executable,campaign/'download_model.py','--output',models,'--human-progress'])
 if not all((pack/x).exists() for x in ('native_experts.txt','tokenizer/vocab.json','campaign-source.json')):
@@ -135,7 +158,7 @@ print('MTP assets are cached. This SVD preset currently uses exact one-token dec
 ram_budget=max(4,min(32,int(psutil.virtual_memory().available/(1<<30))-6))
 pool_workers=max(1,min(15,(psutil.cpu_count(logical=False) or psutil.cpu_count() or 2)-1))
 args=gpu_args+['--pack',str(pack),'--native',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf'),'--ple-gguf',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf'),'--expert-profile',str(ROOT/'terminal/data/expert-profile.bin'),'--expert-cache','auto','--resident-budget-gib',str(ram_budget),'--prefill','4096','--spec','2','--lookup-max-t','0','--suffix-draft','0','--short-read','0','--max-context','1049088','--kv','svd-int8','--kv-svd-budget','0.16','--kv-svd-balance','--rope-scaling','yarn','--rope-scale','4','--yarn-orig-ctx','262144','--pool-workers',str(pool_workers),'--vram-reserve-mib','512','--adapt-every','0']
-config=dict(exe=str(engine),args=args,cwd=str(ROOT),tokenizer=str(pack/'tokenizer'),model_name='qwen3.8-flash-next-svd-1m',log=str(STATE/'engine.log'),lib_dirs=[str(engine.parent/'rocm/bin')] if WIN else (json.loads((STATE/'linux-libraries.json').read_text()) if (STATE/'linux-libraries.json').exists() else []),port=a.port,backend='hip',env={'STRATA_ROUTE_TAIL_SKIP':'0','STRATA_KVA':'0','STRATA_ROUTE_PRIOR':'0'})
+config=dict(exe=str(engine),args=args,cwd=str(ROOT),tokenizer=str(pack/'tokenizer'),model_name='qwen3.8-flash-next-svd-1m',log=str(STATE/'engine.log'),lib_dirs=([str(Path(probe_env['CUDA_PATH'])/'bin'),str(Path(probe_env['CUDA_PATH'])/'bin/x64')] if backend=='cuda' else [str(engine.parent/'rocm/bin')]) if WIN else (json.loads((STATE/'linux-libraries.json').read_text()) if (STATE/'linux-libraries.json').exists() else []),port=a.port,backend=backend,env={'STRATA_ROUTE_TAIL_SKIP':'0','STRATA_KVA':'0','STRATA_ROUTE_PRIOR':'0'})
 config_file=STATE/'server.json';config_file.write_text(json.dumps(config,indent=2),encoding='utf-8')
 print(f'Configuration ready. RAM expert budget: {ram_budget} GiB; input 1,048,576 + 512 response capacity.',flush=True)
 if a.prepare_only:raise SystemExit(0)

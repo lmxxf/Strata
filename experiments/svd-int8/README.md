@@ -1,6 +1,7 @@
 # SVD INT8 campaign
 
-Status: implementation in progress. No model result is claimed.
+Status: original HIP campaign completed; see `results/svd-int8`. The matched CUDA
+campaign and its status are documented in `experiments/cuda5090` and `DevHistory.md`.
 
 `reference.py` is a CPU numerical oracle, not an inference fallback. Production must
 retain the QSA indexer and avoid reconstructing selected historical K/V vectors.
@@ -13,8 +14,8 @@ system memory. Native and YaRN controls must use identical inputs.
 
 ## Current implementation limits
 
-Build with `-DSTRATA_ENABLE_SVD_INT8=ON` on HIP. The default build and default KV
-format retain the original path. Runtime: `--kv svd-int8 --kv-svd-budget 0.1875`.
+Build with `-DSTRATA_ENABLE_SVD_INT8=ON` on CUDA or HIP. The default build and default KV
+format retain the original path. Runtime: `--kv svd-int8 --kv-svd-budget 0.16 --kv-svd-balance`.
 Only 24-query/2-KV-head/256-dim resident main-cache geometry is implemented.
 Speculation, multi-sequence batching, elastic KV and KV offload are rejected.
 The live same-prefix continuation remains available; serialized snapshots do not.

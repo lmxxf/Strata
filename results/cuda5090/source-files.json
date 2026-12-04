@@ -1,0 +1,10 @@
+{
+  "engine/src/kernels/cuda/kv_svd_impl.inc": "c3c0d0b4afffd3da87a27e499f1ce21aad5cc2b9aee77cda801a201252df3225",
+  "engine/src/kernels/cuda/kv_svd.cu": "f8f15df2b6dc93d080c75ebb989e5959d70e3a39b15f7f351af3f9521802951d",
+  "engine/src/kernels/cuda/kv_svd.hip": "f8f15df2b6dc93d080c75ebb989e5959d70e3a39b15f7f351af3f9521802951d",
+  "engine/src/kernels/cuda/kv_svd_backend.cuh": "f4227c38b110191b102f3d33cb0fa11efe72dfb5415502a324c0751ee50c461d",
+  "engine/src/program/generate.cpp": "ca7dfd6cc97adfb526f308962fe8c608cd80c140793b1595bbaaebb66933ade0",
+  "engine/cmake/strata_gpu_engine.cmake": "2f0c864d4a7c716679fc3d4be5513cd086102f7a1b5c3f7964de799cac2ee679",
+  "experiments/svd-int8/run_protocol.py": "03e017b45eefff1dfc38334a3b21e6844bed67a57e09e927f317643ee30d3759",
+  "terminal/data/expert-profile.bin": "8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf"
+}

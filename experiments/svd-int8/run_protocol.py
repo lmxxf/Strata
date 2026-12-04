@@ -11,7 +11,7 @@ from blind_scoring import facts
 from needle_score import score as score_needles
 p=argparse.ArgumentParser()
 for key in ('engine','model','ple','pack','profile','output'):p.add_argument('--'+key,required=True)
-p.add_argument('--balance',action='store_true');p.add_argument('--input');p.add_argument('--context',type=int,required=True)
+p.add_argument('--memory-telemetry',action='store_true');p.add_argument('--balance',action='store_true');p.add_argument('--input');p.add_argument('--context',type=int,required=True)
 p.add_argument('--kv',choices=['fp16','int8','svd-int8'],default='svd-int8');p.add_argument('--budget',type=float,default=.1875)
 p.add_argument('--rope',choices=['none','linear','yarn'],default='none');p.add_argument('--prefill',type=int,default=4096)
 p.add_argument('--reserve-mib',type=int,default=1536);p.add_argument('--new-tokens',type=int,default=192)
@@ -50,8 +50,13 @@ with (out/'stderr.txt').open('w',encoding='utf-8') as stderr,(out/'protocol.txt'
    if line.startswith('PP '):print(line,flush=True)
    if line.startswith(prefix):return received
  def send(text):proc.stdin.write(text+'\n');proc.stdin.flush()
+ def memory(stage):
+  if a.memory_telemetry:
+   send('MEMORY');line=until('MEMORY ')[-1]
+   result.setdefault('runtime_device_memory',{})[stage]={k:int(v) for k,v in (field.split('=',1) for field in line.split()[1:])}
  try:
   until('READY ');result['startup_seconds']=time.perf_counter()-started
+  memory('ready')
   if a.probe:result['status']='ready'
   else:
    input_dir=Path(a.input);manifest=json.loads((input_dir/'input.json').read_text(encoding='utf-8'));doc=(input_dir/'document.tokens').read_text(encoding='utf-8').strip();question=(input_dir/'question.tokens').read_text(encoding='utf-8').strip()
@@ -68,8 +73,10 @@ with (out/'stderr.txt').open('w',encoding='utf-8') as stderr,(out/'protocol.txt'
     result['seal_seconds']=time.perf_counter()-seal_start
     result['document_seal']=seal_line
    result['document_wall_seconds']=time.perf_counter()-begin
+   memory('document_sealed' if a.kv=='svd-int8' else 'document_prefilled')
    begin=time.perf_counter();send(f'GEN {a.new_tokens} temperature=0 logprobs=20 '+doc+','+question);answer_lines=until('DONE ')
    result['question_generation_wall_seconds']=time.perf_counter()-begin
+   memory('answer_complete')
    done=answer_lines[-1].split();cached=int(done[8])
    if cached!=manifest['document_tokens']:raise RuntimeError(f'blind prefix was not reused: {cached} != {manifest["document_tokens"]}')
    ids=[int(x.split()[1]) for x in answer_lines if x.startswith('T ')]

@@ -1,0 +1,77 @@
+
+Name Root         Used         Free
+---- ----         ----         ----
+C    C:\  406751662080 592071499776
+D    D:\  775861129216 222962032640
+
+
+
+TotalPhysicalMemory
+-------------------
+        68208013312
+                   
+Sat Dec  5 02:35:19 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 621.40                 KMD Version: 621.40        CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 5090      WDDM  |   00000000:01:00.0  On |                  N/A |
+| 30%   27C    P8             31W /  575W |    1572MiB /  32607MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            2100    C+G   C:\Windows\System32\dwm.exe           N/A      |
+|    0   N/A  N/A            5812    C+G   ...xyewy\ShellExperienceHost.exe      N/A      |
+|    0   N/A  N/A            9936    C+G   C:\Windows\explorer.exe               N/A      |
+|    0   N/A  N/A            9964    C+G   ...indows\System32\ShellHost.exe      N/A      |
+|    0   N/A  N/A           10836    C+G   ...2txyewy\CrossDeviceResume.exe      N/A      |
+|    0   N/A  N/A           11344    C+G   ...IA App\CEF\NVIDIA Overlay.exe      N/A      |
+|    0   N/A  N/A           12020    C+G   ...y\StartMenuExperienceHost.exe      N/A      |
+|    0   N/A  N/A           12076    C+G   ..._cw5n1h2txyewy\SearchHost.exe      N/A      |
+|    0   N/A  N/A           12608    C+G   ...em32\ApplicationFrameHost.exe      N/A      |
+|    0   N/A  N/A           14012    C+G   ....0.4370.45\msedgewebview2.exe      N/A      |
+|    0   N/A  N/A           16072    C+G   ...IA App\CEF\NVIDIA Overlay.exe      N/A      |
+|    0   N/A  N/A           18760    C+G   ...ntrolPanel\SystemSettings.exe      N/A      |
+|    0   N/A  N/A           19688    C+G   ...5n1h2txyewy\TextInputHost.exe      N/A      |
+|    0   N/A  N/A           21928    C+G   ...8bbwe\PhoneExperienceHost.exe      N/A      |
+|    0   N/A  N/A           23792    C+G   ...t\Edge\Application\msedge.exe      N/A      |
+|    0   N/A  N/A           24408    C+G   ....0.4370.45\msedgewebview2.exe      N/A      |
++-----------------------------------------------------------------------------------------+
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+                   
+#< CLIXML

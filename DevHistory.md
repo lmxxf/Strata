@@ -279,3 +279,90 @@ its own guardian stop file; model weights and MTP/profile assets remain intact.
 Final checks: Python source compilation, shell syntax, three CPU numerical contracts,
 and the recorded HIP packed-runtime / graph / partial-boundary numerical gates.
 Windows is hardware-validated; Linux AMD runtime validation remains unperformed.
+
+## 2026-12-05 — RTX 5090 CUDA SVD port and matched campaign (in progress)
+
+The authoritative source remains this checkout. The target is native Windows 11
+Insider build 26300, Core Ultra 9 285H, 64 GB installed RAM (63.5 GiB visible),
+RTX 5090 32 GB, driver 621.40. The observed link is x4, with negotiated maximum
+Gen4; the idle link drops to Gen1. This is a whole-system comparison with the
+9070 XT system, not an isolated GPU comparison.
+
+CUDA and HIP now include the same SVD/INT8 implementation, with native cuBLAS /
+cuSOLVER and hipBLAS / hipSOLVER bindings. CUDA uses pedantic FP32 BLAS for the
+factorization path. Both kernels passed the r=143, balanced, packed-factor CPU
+oracle gate including partial SEAL and graph replay: CUDA maximum 8.97736749e-7;
+HIP regression maximum 8.20582352e-7. These compare attention to the CPU oracle of
+the packed approximation, not lossless reconstruction of original K/V.
+
+The two pinned GGUFs, pack, MTP assets and all original exam files were transferred
+from amd9070 over LAN. Both model SHA256 values match the original pinned source;
+all 23 exam hashes match the AMD records. Transfer (including portable toolchain
+assets) moved 75,905,812,600 bytes in 1316.937 seconds. No public model download.
+
+The original short tests have 4096/32768 DOCUMENT tokens, plus 33–43 question/chat
+tokens; the long tests have 262144/524288/1048576 TOTAL tokens. Preserve those exact
+files rather than trimming them to a nominal label. Original AMD short tests used
+Native; run both the requested YaRN short mainline and Native matching controls.
+New MEMORY protocol queries record CUDA-runtime device-wide allocation separately
+from process-level WDDM samples and engine expert-cache payloads, outside timings.
+
+Numerical gates are complete. Engine builds, root service and model campaign are
+not yet declared complete in this entry. Results are under results/cuda5090 and
+C:/Strata-Lab/cuda-results on rtx5090. No push is authorized.
+
+### CUDA launcher and first model gates
+
+Both CUDA builds (SVD enabled and default-OFF INT8 baseline) completed with CUDA
+13.0.2 / nvcc 13.0.88, MSVC 19.44.35229 and Windows SDK 10.0.26100.0. A portable
+MSVC layout must retain VC/Tools/MSVC and VC/Auxiliary/Build for nvcc's host checks;
+CUDA 13 runtime DLLs in bin/x64 must also be on the child process PATH.
+
+The root batch/PowerShell/Python entry auto-detected CUDA, reused verified LAN
+assets and returned HTTP 200 / SERVICE_OK on localhost:8087. The service was stopped
+before the benchmark campaign. Its short decode rate is not a 1M benchmark.
+
+Initial same-day INT8 probes retained 16867 / 14149 / 8689 expert slots at the
+256K / 512K / 1M capacities (each capacity includes 512 response slots). The 1M
+probe's expert cache is 11.1867 GiB; it reached READY. Full INT8 1M inference remains
+queued. 4K YaRN completed 10/10 historical facts, 2/2 exact recitations, median
+prefill 8.9489 seconds and median decode 45.0468 tok/s. 32K is in progress; its
+first recitation used “东门檐下” instead of “东门屋檐”, retained as a failure under
+exact scoring, matching the type of difference seen in the original AMD record.
+
+A further allocation-only check is queued after the main campaign: the original
+AMD `baseline-memory-*` records use exact capacities 262144/524288/1048576 and
+Native RoPE (512 MiB reserve), whereas the first CUDA probes use the long inference
+capacity N+512 and YaRN. Preserve those first probes and add three exact-capacity
+Native probes rather than conflate the capacities. Final validation expects 50
+records: 47 initial executions plus these three allocation checks.
+
+The original CLI leaves PCIe miss sharing at each backend's automatic/default policy.
+The CUDA startup log measured a 6.9 GB/s host-to-device link and selected on-device
+VRAM-hit planning (`STRATA_VERIFY_DEVICE_HITS=1`, PCIe miss share 0). The historical
+AMD 1M log measured 45.2 GB/s and refined its miss share from 0.15 to 0.30 during
+decode. Preserve and disclose these effective backend policies; do not label the
+platform speedups as a controlled GPU-only arithmetic comparison. Exam bytes,
+SEAL timing, RAM budget, worker count and scoring remain fixed.
+
+## 2026-12-05 — CUDA matched campaign completed (local commit only)
+
+| 总输入 | 精确配对 | 预填充 min | 预填充 tok/s | 解码 tok/s | 对AMD预填充 / 解码提速 | 专家槽 / GiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 262,144 | 8/8 | 6.80 | 642.78 | 36.50 | 1.23× / 1.49× | 18,406 / 23.70 |
+| 524,288 | 8/8 | 17.65 | 495.13 | 38.01 | 1.42× / 1.82× | 17,459 / 22.48 |
+| 1,048,576 | 8/8 | 45.79 | 381.68 | 28.69 | 3.68× / 1.87× | 15,297 / 19.69 |
+
+All 50 records completed and independently rescored: 40 short SVD questions, three long SVD questions, one full INT8 1M control and six INT8 allocation probes. Strict SEAL and original prompt hashes verified. Same-host 1M SVD/INT8 speedups: prefill 0.290052x, decode 1.126527x; extra slots 6485.
+
+CUDA/HIP packed-factor oracle gates passed below 1e-6; three CPU reference tests, Python syntax and diff whitespace checks passed. The root Windows auto-CUDA launcher returned HTTP 200 / SERVICE_OK. Raw model outputs, full evidence-bundle hashes, process GPU/system RAM samples and scope-correct tables are in results/cuda5090. Model/pack/SDK assets remain outside Git. No article changes; no push.
+
+The full same-host default INT8 control also scored 8/8: prefill 796.854 seconds
+(13.2809 minutes, 1315.895 tok/s), decode 25.4685 tok/s, 8812 GPU expert slots
+(11.3451 GiB). SVD uses 3.44766 times the prefill time while improving decode by
+12.65%; more cached experts do not make the SVD path universally faster on 32GB.
+All task-owned completed scheduled tasks were removed on both hosts. Final checks
+found zero remaining Strata/gate processes; model assets and raw logs were retained.
+Raw Windows evidence intentionally retains CRLF and console trailing spaces. The
+results/cuda5090 Git attribute preserves those bytes and excludes that evidence
+from whitespace lint; source and documentation checks remain enabled elsewhere.

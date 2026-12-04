@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-12-04T19:23:29.730772+00:00",
+  "status": "ready",
+  "kv": "int8",
+  "budget": 0.16,
+  "balance": true,
+  "rope": "yarn",
+  "context_capacity": 1049088,
+  "engine_sha256": "be0df49e35d968df843d49a3a9c4b1238c07fa34e6c672decb6c6eae7aecd376",
+  "engine_pid": 21796,
+  "startup_seconds": 55.71360439999262,
+  "runtime_device_memory": {
+    "ready": {
+      "total_bytes": 34162343936,
+      "free_bytes": 744968192,
+      "used_device_bytes": 33417375744,
+      "expert_slots": 8689,
+      "expert_cache_bytes": 12011673600
+    }
+  },
+  "returncode": 0,
+  "finished_at": "2026-12-04T19:24:33.007587+00:00"
+}

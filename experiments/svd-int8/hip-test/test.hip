@@ -1,7 +1,6 @@
 #include "strata/kernels/kv_svd.hpp"
 #include "strata/kernels/qsa.hpp"
-#include <hip/hip_runtime.h>
-#include <hip/hip_fp16.h>
+#include "../../../engine/src/kernels/cuda/kv_svd_backend.cuh"
 #include <vector>
 #include <random>
 #include <cstdio>
@@ -15,7 +14,7 @@ template<class T>std::vector<T> download(T* p,size_t n){std::vector<T>x(n);check
 int main(int argc,char**){try{
     svd_set_balance(argc>1);
     std::string err; SvdCache c;
-    if(!svd_cache_init(c,1048576,.125,err))throw std::runtime_error(err);
+    if(!svd_cache_init(c,1048576,.16,err))throw std::runtime_error(err);
     std::mt19937 rng(42);std::normal_distribution<float> normal;
     auto random=[&](int n){std::vector<float>x(n);for(auto&v:x)v=normal(rng);return x;};
     for(int segment=0;segment<2;++segment){auto k=random(4096*512),v=random(4096*512);float*dk=upload(k),*dv=upload(v);
@@ -72,7 +71,7 @@ int main(int argc,char**){try{
     return max_error;
     };
     double max_error=oracle();
-    std::printf("{\"rank\":%d,\"segments\":%d,\"tail\":%d,\"max_abs_error\":%.9g,\"passed\":%s}\n",c.rank,c.sealed,c.tail_rows,max_error,max_error<1e-4?"true":"false");
+    std::printf("{\"rank\":%d,\"segments\":%d,\"tail\":%d,\"max_abs_error\":%.9g,\"passed\":%s}\n",c.rank,c.sealed,c.tail_rows,max_error,max_error<1e-6?"true":"false");
     // Seal an incomplete document, then append question tokens at an unaligned
     // absolute position. Replay a graph captured BEFORE this boundary existed.
     if(!svd_seal(c,nullptr,err))throw std::runtime_error(err);
@@ -84,7 +83,7 @@ int main(int argc,char**){try{
     check(hipMemcpy(di,all_ids.data(),all_ids.size()*4,hipMemcpyHostToDevice));
     check(hipGraphLaunch(executable,stream));check(hipStreamSynchronize(stream));actual=download(out,NQ*24*256);
     double partial_error=oracle();max_error=std::max(max_error,partial_error);
-    std::printf("{\"test\":\"partial_document_seal_graph_replay\",\"tail_start\":%d,\"max_abs_error\":%.9g,\"passed\":%s}\n",c.tail_start,partial_error,partial_error<1e-4?"true":"false");
+    std::printf("{\"test\":\"partial_document_seal_graph_replay\",\"tail_start\":%d,\"max_abs_error\":%.9g,\"passed\":%s}\n",c.tail_start,partial_error,partial_error<1e-6?"true":"false");
     check(hipGraphExecDestroy(executable));check(hipGraphDestroy(graph));check(hipStreamDestroy(stream));
     // Synthetic 1M attention timing: clone a sealed factor pair to all segments,
     // select 2048 uniformly spread cells. This is NOT a model accuracy result.
@@ -117,5 +116,5 @@ int main(int argc,char**){try{
         check(hipEventDestroy(begin));check(hipEventDestroy(end));check(hipFree(spread_device));
     }
     svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})hipFree(p);
-    return max_error<1e-4?0:1;
+    return max_error<1e-6?0:1;
 }catch(const std::exception&e){std::fprintf(stderr,"%s\n",e.what());return 2;}}

@@ -4,7 +4,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 # Observe GPU processes before and during our job. Never terminate other programs.
-$known='^(dwm|csrss|explorer|Code|msedge|msedgewebview2|Steam|steamwebhelper|RadeonSoftware|AMDRSSrcExt|WeChatAppEx|WindowsTerminal|ApplicationFrameHost|ShellExperienceHost|SearchHost|StartMenuExperienceHost|TextInputHost|LockApp|System)$'
+$known='^(dwm|csrss|explorer|Code|msedge|msedgewebview2|Steam|steamwebhelper|RadeonSoftware|AMDRSSrcExt|WeChatAppEx|WindowsTerminal|ApplicationFrameHost|ShellExperienceHost|SearchHost|StartMenuExperienceHost|TextInputHost|LockApp|ShellHost|CrossDeviceResume|NVIDIA Overlay|SystemSettings|PhoneExperienceHost|System)$'
 function GpuOwners {
     @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory |
       Where-Object {$_.DedicatedUsage -gt 100MB} | ForEach-Object {

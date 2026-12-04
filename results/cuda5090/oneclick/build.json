@@ -1,0 +1,6 @@
+{
+  "backend": "cuda",
+  "source": "e76bbf9435c00d4ae37fd2523427d2a7e688a4d7d30692902106d153719e1160",
+  "engine": "C:\\Strata-Lab\\build-cuda-svd\\strata.exe",
+  "engine_sha256": "c35709bcbb8d995c7e2c037d388976587e6e80c8a4c3647b0cd60cf416473986"
+}

@@ -1,0 +1,8 @@
+{
+  "local_bundle": "/home/lmxxf/work/Strata/.strata-1m/cuda5090-raw/final.tar.gz",
+  "bundle_sha256": "e2de39571bd821ed0f8a56da24abd5b946b3a8e217ad7b02d995d597eb9843f8",
+  "target_raw": "rtx5090:C:/Strata-Lab/cuda-results",
+  "target_inputs": "rtx5090:C:/Strata-Lab/svd-inputs",
+  "source_exams": "amd9070:C:/Strata-Lab/svd-inputs",
+  "note": "Full raw evidence retained locally and on target; Git carries raw model records and sanitized compressed guardian data."
+}
