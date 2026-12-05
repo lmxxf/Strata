@@ -68,7 +68,7 @@ try {
         $unknown=@($owners|Where-Object {$_.name -notmatch $known -and -not (Resolve-Owned $_.pid)})
         $os=Get-CimInstance Win32_OperatingSystem
         $ours=@(Get-Process -Id @($owned) -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,WorkingSet64,PrivateMemorySize64,PeakWorkingSet64)
-        [pscustomobject]@{time=(Get-Date -Format o);free_ram_kib=$os.FreePhysicalMemory;total_ram_kib=$os.TotalVisibleMemorySize;gpu_owners=$owners;processes=$ours;unknown=$unknown}|ConvertTo-Json -Depth 5 -Compress|Add-Content -Encoding UTF8 "$OutputPrefix.samples.jsonl"
+        [pscustomobject]@{time=(Get-Date -Format o);free_ram_kib=$os.FreePhysicalMemory;total_ram_kib=$os.TotalVisibleMemorySize;gpu_owners=@($owners);processes=@($ours);unknown=@($unknown)}|ConvertTo-Json -Depth 5 -Compress|Add-Content -Encoding UTF8 "$OutputPrefix.samples.jsonl"
         if($unknown){throw 'New unknown GPU application; stopping only this experiment'}
         Start-Sleep -Seconds 2
         $job.Refresh()
@@ -82,6 +82,12 @@ try {
     $_ | Out-String | Set-Content -Encoding UTF8 "$OutputPrefix.guard-error.txt"
     throw
 } finally {
+    # Kill the still-live owned tree before its parents disappear. Enumerating
+    # parents first can orphan a late native child that WMI has not discovered.
+    $rootProcess=Get-Process -Id $job.Id -ErrorAction SilentlyContinue
+    if($rootProcess -and $rootProcess.StartTime.ToUniversalTime().Ticks -eq $birth[$job.Id]){
+        & taskkill.exe /PID $job.Id /T /F 2>&1 | Out-File -Encoding UTF8 "$OutputPrefix.tree-stop.txt"
+    }
     # Stop only processes whose parent chain belongs to our launcher.
     foreach($idValue in $owned){
         $p=Get-Process -Id $idValue -ErrorAction SilentlyContinue

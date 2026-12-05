@@ -1,0 +1,164 @@
+-- HIP: Using hipcc from relative path: C:/Strata-Lab/Strata/.rocm-win/Lib/site-packages/_rocm_sdk_devel/bin/hipcc.exe
+-- HIP_PLATFORM using hip_HIPCONFIG_EXECUTABLE: amd
+-- HIP: Using hipcc from relative path: C:/Strata-Lab/Strata/.rocm-win/Lib/site-packages/_rocm_sdk_devel/bin/hipcc.exe
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: C:/Strata-Lab/build-svd-fast-kernel
+[1/3] Building HIP object CMakeFiles/svd-test.dir/test.hip.obj
+In file included from C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test/test.hip:1:
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:27:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   27 |         hipFree(dk);hipFree(dv);
+      |         ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:27:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   27 |         hipFree(dk);hipFree(dv);
+      |                     ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:143:97: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  143 |     svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})hipFree(p);
+      |                                                                                                 ^~~~~~~~~~
+3 warnings generated when compiling for gfx1201.
+In file included from C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test/test.hip:1:
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:27:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   27 |         hipFree(dk);hipFree(dv);
+      |         ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:27:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   27 |         hipFree(dk);hipFree(dv);
+      |                     ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:143:97: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  143 |     svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})hipFree(p);
+      |                                                                                                 ^~~~~~~~~~
+3 warnings generated when compiling for host.
+[2/3] Building HIP object CMakeFiles/svd-test.dir/C_/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip.obj
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:36:114: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   36 |     for(void* p:{(void*)w.gram,(void*)w.eval,(void*)w.b,(void*)w.a,(void*)w.work,(void*)w.bh,(void*)w.info})if(p)hipFree(p);
+      |                                                                                                                  ^~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:90:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_batch.inc:12:164: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   12 | void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.work,(void*)w.values,(void*)w.meta})if(p)hipFree(p);w=PromptWorkspace{};}
+      |                                                                                                                                                                    ^~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:147:15: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  147 |         if(p) hipFree(p);
+      |               ^~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:294:42: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  294 |         bool profile=queries==4096&&std::getenv("STRATA_SVD_PROFILE");hipEvent_t marks[8];
+      |                                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:295:39: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  295 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                       ^~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:295:58: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  295 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:297:20: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  297 |         if(profile)hipEventRecord(marks[1],cs);
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:303:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  303 |             if(profile&&first==0)hipEventRecord(marks[2],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:305:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  305 |             if(profile&&first==0)hipEventRecord(marks[3],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:307:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  307 |             if(profile&&first==0)hipEventRecord(marks[4],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:309:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  309 |             if(profile&&first==0)hipEventRecord(marks[5],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:311:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  311 |             if(profile&&first==0)hipEventRecord(marks[6],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:313:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  313 |             if(profile&&first==0)hipEventRecord(marks[7],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:315:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  315 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:315:83: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  315 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:315:229: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  315 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                                                                                                                                                                     ^~~~~~~~~~~~~~~~~~
+16 warnings generated when compiling for gfx1201.
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:36:114: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   36 |     for(void* p:{(void*)w.gram,(void*)w.eval,(void*)w.b,(void*)w.a,(void*)w.work,(void*)w.bh,(void*)w.info})if(p)hipFree(p);
+      |                                                                                                                  ^~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:90:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_batch.inc:12:164: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   12 | void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.work,(void*)w.values,(void*)w.meta})if(p)hipFree(p);w=PromptWorkspace{};}
+      |                                                                                                                                                                    ^~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:147:15: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  147 |         if(p) hipFree(p);
+      |               ^~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:294:42: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  294 |         bool profile=queries==4096&&std::getenv("STRATA_SVD_PROFILE");hipEvent_t marks[8];
+      |                                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:295:39: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  295 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                       ^~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:295:58: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  295 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:297:20: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  297 |         if(profile)hipEventRecord(marks[1],cs);
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:303:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  303 |             if(profile&&first==0)hipEventRecord(marks[2],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:305:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  305 |             if(profile&&first==0)hipEventRecord(marks[3],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:307:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  307 |             if(profile&&first==0)hipEventRecord(marks[4],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:309:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  309 |             if(profile&&first==0)hipEventRecord(marks[5],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:311:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  311 |             if(profile&&first==0)hipEventRecord(marks[6],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:313:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  313 |             if(profile&&first==0)hipEventRecord(marks[7],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:315:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  315 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:315:83: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  315 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:315:229: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  315 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                                                                                                                                                                     ^~~~~~~~~~~~~~~~~~
+16 warnings generated when compiling for host.
+[3/3] Linking HIP executable svd-test.exe
+clang++: warning: argument unused during compilation: '--rtlib=compiler-rt' [-Wunused-command-line-argument]
+{"test":"seal_wall","mean_layer_ms":4766.523450,"twelve_layers_ms":57198.281400}
+{"test":"steady_seal_12_layers","wall_ms":217.422100}
+{"rank":143,"segments":2,"tail":17,"max_abs_error":0.000744457194,"passed":true}
+{"test":"partial_document_seal_graph_replay","tail_start":8209,"max_abs_error":0.00155340207,"passed":true}
+{"test":"synthetic_1m_sparse_attention","queries":32,"selected":2048,"batch_ms":3.744150,"per_query_ms":0.117005}
+{"test":"synthetic_1m_prefill_block","queries":4096,"selected":2048,"layer_ms":411.934265,"twelve_layers_ms":4943.210938}

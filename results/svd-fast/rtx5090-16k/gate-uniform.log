@@ -1,0 +1,10 @@
+{"segment_tokens":16384,"rank":143,"packed_capacity_bytes":313642300,"coordinate_rows":1048576,"packed_fraction":0.146051077}
+{"test":"seal_pair_wall","mean_pair_ms":299.552200,"twelve_layers_extrapolated_ms":1797.313200}
+{"test":"steady_seal_12_layers","wall_ms":47.996100}
+fixture segment_tokens=16384 selected_segments=64 full_segments=64
+{"rank":143,"segments":2,"tail":17,"max_abs_error":0.000441455054,"passed":true}
+{"test":"partial_document_seal_graph_replay","tail_start":32785,"max_abs_error":0.000859912412,"passed":true}
+{"test":"two_partial_seals_graph_replay","max_abs_error":0.000832421138,"passed":true}
+{"test":"synthetic_1m_sparse_attention","queries":128,"selected":2048,"batch_ms":0.963277,"per_query_ms":0.007526}
+{"test":"synthetic_1m_prefill_block","queries":4096,"selected":2048,"layer_ms":25.316864,"twelve_layers_ms":303.802368}
+{"test":"1m_first_middle_last_vs_float_reference","max_abs_error":0.000231586397,"passed":true}

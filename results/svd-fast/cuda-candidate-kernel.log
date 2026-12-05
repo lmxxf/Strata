@@ -1,0 +1,120 @@
+-- The CXX compiler identification is MSVC 19.44.35229.0
+-- The CUDA compiler identification is NVIDIA 13.0.88 with host compiler MSVC 19.44.35229.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Strata-Lab/msvc/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: C:/Strata-Lab/cuda/bin/nvcc.exe - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: C:/Strata-Lab/cuda/include;C:/Strata-Lab/cuda/include/cccl (found version "13.0.88")
+-- Configuring done (8.8s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Strata-Lab/build-svd-fast-kernel
+[1/5] Building CUDA object CMakeFiles\svd-capture.dir\capture.cu.obj
+capture.cu
+tmpxft_000063b8_00000000-7_capture.cudafe1.cpp
+[2/5] Linking CUDA executable svd-capture.exe
+[3/5] Building CUDA object CMakeFiles\svd-test.dir\test.cu.obj
+test.cu
+tmpxft_000010b0_00000000-7_test.cudafe1.cpp
+[4/5] Building CUDA object CMakeFiles\svd-test.dir\C_\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd.cu.obj
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_prompt.inc(18): warning #221-D: floating-point value does not fit in required floating-point type
+      if(t<16){sm.global_peak[t]=-((float)(1e+300));sm.global_mass[t]=0;}
+                                   ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_prompt.inc(54): warning #221-D: floating-point value does not fit in required floating-point type
+          if(t<16){sm.peak[t]=-((float)(1e+300));sm.mass[t]=0;}
+                                ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc(220): warning #221-D: floating-point value does not fit in required floating-point type
+      if(lo==hi){if(t==0){result[HD]=-((float)(1e+300));result[HD+1]=0;}result[t]=0;return;}
+                                       ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc(234): warning #221-D: floating-point value does not fit in required floating-point type
+      float maximum=-((float)(1e+300));
+                      ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_latent.inc(12): warning #221-D: floating-point value does not fit in required floating-point type
+      if(lo==hi){for(int i=t;i<12*PR;i+=128)latent[base*PR+i]=0;for(int h=t;h<12;h+=128){meta[(base+h)*2]=-((float)(1e+300));meta[(base+h)*2+1]=0;}return;}
+                                                                                                            ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_latent.inc(14): warning #221-D: floating-point value does not fit in required floating-point type
+      if(t<16){sm.peak[t]=-((float)(1e+300));sm.mass[t]=0;}
+                            ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc(266): warning #221-D: floating-point value does not fit in required floating-point type
+      float maximum=-((float)(1e+300));
+                      ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_latent.inc(12): warning #221-D: floating-point value does not fit in required floating-point type
+      if(lo==hi){for(int i=t;i<12*PR;i+=128)latent[base*PR+i]=0;for(int h=t;h<12;h+=128){meta[(base+h)*2]=-((float)(1e+300));meta[(base+h)*2+1]=0;}return;}
+                                                                                                            ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_latent.inc(14): warning #221-D: floating-point value does not fit in required floating-point type
+      if(t<16){sm.peak[t]=-((float)(1e+300));sm.mass[t]=0;}
+                            ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc(266): warning #221-D: floating-point value does not fit in required floating-point type
+      float maximum=-((float)(1e+300));
+                      ^
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_prompt.inc(18): warning #221-D: floating-point value does not fit in required floating-point type
+      if(t<16){sm.global_peak[t]=-((float)(1e+300));sm.global_mass[t]=0;}
+                                   ^
+          detected during instantiation of "void strata::kernels::<unnamed>::svd_prompt_attention(strata::kernels::SvdCache, const float *, const int32_t *, const int32_t *, int, float *) [with TailOnly=true]" at line 292 of C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_prompt.inc(54): warning #221-D: floating-point value does not fit in required floating-point type
+          if(t<16){sm.peak[t]=-((float)(1e+300));sm.mass[t]=0;}
+                                ^
+          detected during instantiation of "void strata::kernels::<unnamed>::svd_prompt_attention(strata::kernels::SvdCache, const float *, const int32_t *, const int32_t *, int, float *) [with TailOnly=true]" at line 292 of C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_prompt.inc(18): warning #221-D: floating-point value does not fit in required floating-point type
+      if(t<16){sm.global_peak[t]=-((float)(1e+300));sm.global_mass[t]=0;}
+                                   ^
+          detected during instantiation of "void strata::kernels::<unnamed>::svd_prompt_attention(strata::kernels::SvdCache, const float *, const int32_t *, const int32_t *, int, float *) [with TailOnly=false]" at line 305 of C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_prompt.inc(54): warning #221-D: floating-point value does not fit in required floating-point type
+          if(t<16){sm.peak[t]=-((float)(1e+300));sm.mass[t]=0;}
+                                ^
+          detected during instantiation of "void strata::kernels::<unnamed>::svd_prompt_attention(strata::kernels::SvdCache, const float *, const int32_t *, const int32_t *, int, float *) [with TailOnly=false]" at line 305 of C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc(220): warning #221-D: floating-point value does not fit in required floating-point type
+      if(lo==hi){if(t==0){result[HD]=-((float)(1e+300));result[HD+1]=0;}result[t]=0;return;}
+                                       ^
+          detected during instantiation of "void strata::kernels::<unnamed>::segment_attention(strata::kernels::SvdCache, const float *, const int32_t *, const int32_t *, int, float *) [with TailOnly=false]" at line 314
+
+C:\Strata-Lab\Strata\engine\src\kernels\cuda\kv_svd_impl.inc(234): warning #221-D: floating-point value does not fit in required floating-point type
+      float maximum=-((float)(1e+300));
+                      ^
+          detected during instantiation of "void strata::kernels::<unnamed>::segment_attention(strata::kernels::SvdCache, const float *, const int32_t *, const int32_t *, int, float *) [with TailOnly=false]" at line 314
+
+kv_svd.cu
+tmpxft_000003d8_00000000-7_kv_svd.cudafe1.cpp
+[5/5] Linking CUDA executable svd-test.exe
+KERNEL_MODE {'small': False}
+SVD_PROFILE stage=0 first_batch_ms=0.073856 batch=128
+SVD_PROFILE stage=1 first_batch_ms=0.867296 batch=128
+SVD_PROFILE stage=2 first_batch_ms=1.636288 batch=128
+SVD_PROFILE stage=3 first_batch_ms=0.007808 batch=128
+SVD_PROFILE stage=4 first_batch_ms=0.576768 batch=128
+SVD_PROFILE stage=5 first_batch_ms=0.825440 batch=128
+SVD_PROFILE stage=6 first_batch_ms=0.008160 batch=128
+{"test":"seal_wall","mean_layer_ms":297.197350,"twelve_layers_ms":3566.368200}
+{"test":"steady_seal_12_layers","wall_ms":111.531700}
+{"rank":143,"segments":2,"tail":17,"max_abs_error":0.000627011042,"passed":true}
+{"test":"partial_document_seal_graph_replay","tail_start":8209,"max_abs_error":0.00154590474,"passed":true}
+{"test":"synthetic_1m_sparse_attention","queries":128,"selected":2048,"batch_ms":4.092957,"per_query_ms":0.031976}
+{"test":"synthetic_1m_prefill_block","queries":4096,"selected":2048,"layer_ms":124.575134,"twelve_layers_ms":1494.901611}
+KERNEL_MODE {'small': True}
+{"test":"seal_wall","mean_layer_ms":292.077800,"twelve_layers_ms":3504.933600}
+{"test":"steady_seal_12_layers","wall_ms":113.487000}
+{"rank":143,"segments":2,"tail":17,"max_abs_error":0.000627011042,"passed":true}
+{"test":"partial_document_seal_graph_replay","tail_start":8209,"max_abs_error":0.00154590474,"passed":true}

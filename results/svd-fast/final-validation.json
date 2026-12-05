@@ -1,0 +1,81 @@
+{
+  "record_counts": {
+    "rtx5090-4k": 23,
+    "rtx5090-int8": 1,
+    "amd9070-4k": 3,
+    "rtx5090-8k": 1,
+    "rtx5090-16k": 1
+  },
+  "source_verification": {
+    "rtx5090": {
+      "engine_sha256": "99b937c599a4028c060c4bf20eac27693bef642b1ad023376dd2faf1d8ad1e37",
+      "source_files_verified": 16,
+      "local_source_matches": true
+    },
+    "amd9070": {
+      "engine_sha256": "ec92763f4d2699159d91c35b246c066c66812a08b09300a359b6399208a7be6c",
+      "source_files_verified": 16,
+      "local_source_matches": true
+    }
+  },
+  "service_passed": true,
+  "service_matches_frozen_cuda": true,
+  "numeric_gates": {
+    "hip-small.txt": {
+      "max_abs_error": 0.0014711483,
+      "warm_seal_12_layers_ms": [
+        202.6211
+      ],
+      "passed": true
+    },
+    "hip-tiny.txt": {
+      "max_abs_error": 0.000904619694,
+      "warm_seal_12_layers_ms": [],
+      "passed": true
+    },
+    "cuda-final-gate-small.txt": {
+      "max_abs_error": 0.0015423413,
+      "warm_seal_12_layers_ms": [
+        46.9832
+      ],
+      "passed": true
+    },
+    "hip-uniform.txt": {
+      "max_abs_error": 0.0014680005,
+      "warm_seal_12_layers_ms": [
+        204.9932
+      ],
+      "passed": true
+    },
+    "cuda-final-gate-tiny.txt": {
+      "max_abs_error": 0.000415563583,
+      "warm_seal_12_layers_ms": [],
+      "passed": true
+    },
+    "cuda-final-gate-uniform.txt": {
+      "max_abs_error": 0.0015423413,
+      "warm_seal_12_layers_ms": [
+        37.9097
+      ],
+      "passed": true
+    }
+  },
+  "fp16_gate_max_abs_tolerance": 0.005,
+  "legacy_1e_minus_6_not_claimed_for_fp16": true,
+  "requested_speed_targets_met": false,
+  "substantial_prefill_advantage_demonstrated": false,
+  "last_full_block_under_3_seconds": false,
+  "decode_lead_measured": true,
+  "larger_segment_quality_passed": false,
+  "cpu_reference_tests_passed": 3,
+  "python_syntax_passed": true,
+  "cleanup_evidence": [
+    "cleanup-rtx5090.txt",
+    "cleanup-amd9070-final.txt"
+  ],
+  "limitations": [
+    "CUDA short exams: 9/10 and 8/10",
+    "AMD historical comparison includes WDDM budget and desktop memory differences",
+    "SYCL not built in this Windows CUDA/HIP campaign"
+  ]
+}

@@ -5162,7 +5162,7 @@ int main(int argc, char** argv) {
         o.turn_token=-1;o.conversation_cache_mib=0;o.conversation_cache_slots=0;
         strata::kernels::svd_set_budget(o.kv_svd_budget);
         strata::kernels::svd_set_balance(o.kv_svd_balance);
-        std::fprintf(stderr,"strata SVD INT8: experimental CUDA/HIP path, budget=%.6f rank=%d chunk=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget));
+        std::fprintf(stderr,"strata SVD INT8: experimental CUDA/HIP path, budget=%.6f rank=%d segment=%d prefill_limit=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget),strata::kernels::kSvdChunk);
 #else
         std::fprintf(stderr,"SVD INT8 requires a CUDA/HIP build with STRATA_ENABLE_SVD_INT8=ON\n");return 2;
 #endif
@@ -18612,12 +18612,12 @@ int main(int argc, char** argv) {
 #if defined(STRATA_HAVE_SVD_INT8)
             if(line=="SEAL") {
                 if(o.kv!="svd-int8"){std::printf("ERR SEAL needs --kv svd-int8\n");std::fflush(stdout);continue;}
-                cudaDeviceSynchronize();
+                if(cudaDeviceSynchronize()!=cudaSuccess){std::printf("ERR SEAL pending GPU error\n");std::fflush(stdout);return 1;}
                 bool ok=true;std::string seal_error;
-                for(int64_t j=0;j<ss.qsa_alloc && ok;++j){
-                    auto& cache=ss.qsa_states[ss.qsa_ord0+j].svd;
-                    if(cache.tail_rows>0)ok=strata::kernels::svd_seal(cache,nullptr,seal_error);
-                }
+                std::vector<strata::kernels::SvdCache*> pending;
+                for(int64_t j=0;j<ss.qsa_alloc;++j){auto& cache=ss.qsa_states[ss.qsa_ord0+j].svd;if(cache.tail_rows>0)pending.push_back(&cache);}
+                ok=strata::kernels::svd_seal_many(pending.data(),(int)pending.size(),nullptr,seal_error);
+                if(ok&&cudaDeviceSynchronize()!=cudaSuccess){ok=false;seal_error="SEAL GPU convergence/completion failed";}
                 if(!ok){std::printf("ERR %s\n",seal_error.c_str());std::fflush(stdout);return 1;}
                 std::printf("SEALED %d\n",ss.qsa_states[ss.qsa_primary()].svd.tail_start);std::fflush(stdout);continue;
             }

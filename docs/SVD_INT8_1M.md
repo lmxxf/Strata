@@ -124,3 +124,15 @@ records and sampled telemetry are in `results/svd-int8/`.
 The 16% balanced preset scored 10/10 factual cases and 2/2 exact recitations at 4K;
 at 32K it scored 9/10 and 1/2. First-answer-token agreement with Full-FP16 was 10/10
 at both sizes. These results report the observed lossy-cache tradeoff.
+
+## 2026-12-05 优化实现与门禁口径
+
+旧的 `<1e-6` GPU/CPU 因子参考记录对应当时的标量注意力实现。当前优化版使用
+FP16 矩阵输入、FP32 累加，独立门禁预设最大绝对误差为 `0.005`，并增加了连续
+部分封存、短容量、常量值以及 1M 大形状首/中/末查询检查。实际误差与模型盲测
+必须分别看，不能把数值门禁通过理解为低秩缓存无损。
+
+详见 [优化实测报告](../results/svd-fast/REPORT.md) 和
+[当前复现脚本](../experiments/svd-fast/README.md)。旧实验目录保留历史数据与
+历史门禁，不用新阈值重新包装旧结果。8K/16K 压缩段是另外授权的算法变体，
+预填充仍为 4K、rank 仍为 143；它们在本次 1M 题卷分别仅得 5/8、0/8，未采用为默认。

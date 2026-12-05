@@ -366,3 +366,58 @@ found zero remaining Strata/gate processes; model assets and raw logs were retai
 Raw Windows evidence intentionally retains CRLF and console trailing spaces. The
 results/cuda5090 Git attribute preserves those bytes and excludes that evidence
 from whitespace lint; source and documentation checks remain enabled elsewhere.
+
+## 2026-12-05 — SVD throughput work, 4K engineering baseline
+
+Reused the existing verified assets on both Windows machines. Kept the 4096-token
+prefill, r143, YaRN4, original exam bytes, 15 workers, RAM budget20 GiB and reserve512
+MiB. Persistent handles/workspaces and matrix-unit attention replaced per-seal
+allocation and per-head scalar prefill. CUDA now batches twelve layers' K/V Gram
+matrices at a block boundary; strict SEAL completes before the question is sent.
+
+The 4K CUDA engineering set (fast-v2) completed 23 runs: 4K short9/10, 32K short8/10;
+256K/512K/1M all8/8. 1M prefill795.8201944s, decode28.15249tok/s, final full PP block
+3.586s. This is only0.13% faster than stock INT8's796.854s, not a substantive win;
+the <3s target remains unmet in this original segment regime. Preserve the failures.
+
+AMD 4K optimized OnePass completed all three long exams8/8: 384.5337187s,
+828.6339325s,1912.2997153s; decode44.94045/38.18401/30.18868tok/s. The historical
+Windows process budget was12033MiB; this run received15419MiB, with3699 expert
+slots rather than1629. Do not attribute the full5.28x 1M speedup to kernels.
+
+A CPU NT32/64 diagnostic kept15workers and showed no useful prefill gain. No CPU
+policy change was adopted. A cancellation exposed an orphaned native child; those
+contaminated kernel timings were rejected. The guardian now terminates its owned
+process tree before parents vanish and preserves nested sample arrays explicitly.
+
+Zero explicitly authorized additional8192/16384 compression-segment variants at
+11:13 CST. They keep prefill4096 and r143, enforce the packed-history budget, and
+remain opt-in. Larger segments use logical packed coordinate rows and an explicit
+partial-boundary basis allowance. A relative eigenvalue floor prevents near-null
+half-projection noise from dominating row quantization while keeping reciprocal
+A/B scaling. Local variant gates include consecutive partial seals, tiny capacity,
+constant-value fidelity and first/middle/last 1M attention reference checks. Variant
+model runs are still being collected; no final performance claim is made here.
+
+### Approved segment variants: negative model results
+
+Both variants preserved4096-token prefill, rank143, <=16% packed-history budget
+and strict document-before-question SEAL. Their kernel/factor references and
+short-capacity tests passed, including the numerical floor regression. Actual1M
+answers did not:8192-segment774.6727579s/5-of-8;16384-segment779.4945071s/0-of-8.
+The16K answer digressed and exhausted the unchanged192-token ceiling. No answers
+were rescored leniently and no token budget was extended. Preserve these as
+negative algorithm-variant evidence; do not recommend them or promote the default.
+
+Final4K shared-source regression is running on both machines. CUDA also reruns
+stock INT8 immediately after its final1M SVD case for a contemporaneous comparison.
+The4K source now includes the near-null numerical-floor fix; older measured sets
+remain pinned by their own source bundles and executable hashes.
+
+### Frozen shared-source final regression and delivery
+
+CUDA:23 SVD exams plus a contemporaneous untouched INT8 control. 1M SVD 797.7359751s, 27.4266907 decode tok/s, 8/8; stock 798.2830000s, 21.6536143 tok/s, 8/8. Final full PP block 3.630s. Prefill is tied; the requested substantial prefill advantage and <3s final-block target were NOT achieved.
+
+HIP final shared source: three long exams; 1M 2025.6574522s, 18.6390395 tok/s, 8/8, 2391 expert slots. Preserve the earlier candidate separately; final desktop memory competition differs. Raw counters and startup WDDM-budget logs are not conflated with allocator usage.
+
+Root launcher HTTP200/SERVICE_OK passed with the exact tested CUDA executable hash and no engine override. Source fingerprints, original exam hashes, strict SEAL and independent scoring were checked. Larger segments remain opt-in failed variants. Local commit only; no push and no article changes.

@@ -40,3 +40,6 @@ terminal/tools/image/gate/data/** -text
 
 # RTX 5090 evidence retains Windows CRLF, console spacing and original output bytes.
 results/cuda5090/** -text -whitespace
+
+# Frozen optimization evidence preserves original Windows bytes.
+results/svd-fast/** -text -whitespace

@@ -4344,7 +4344,7 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     auto chunk_rows = [C,pos0,svd_origin](int64_t c0,int64_t remaining) {
         int64_t count=std::min(C,remaining);
 #if defined(STRATA_HAVE_SVD_INT8)
-        if(strata::kernels::svd_budget()>0) count=std::min<int64_t>(count,4096-(pos0+c0-svd_origin)%4096);
+        if(strata::kernels::svd_budget()>0) count=std::min<int64_t>(count,strata::kernels::kSvdChunk-(pos0+c0-svd_origin)%strata::kernels::kSvdChunk);
 #endif
         return count;
     };
@@ -4393,6 +4393,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
     }
 #endif
     for (int64_t c0 = 0; c0 < n; c0 += chunk_rows(c0,n-c0)) {
+#if defined(STRATA_HAVE_SVD_INT8)
+        strata::kernels::SvdCache* svd_pending[64];int svd_pending_count=0;
+#endif
         if (should_stop && should_stop()) { err = "cancelled"; return false; }
         // the first stage: end the run before this chunk (every chunk before it is handed on; the caller's drain
         // waits for the later stages to read them)
@@ -5579,7 +5582,10 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     if(st.kv_svd) {
                         if(!strata::kernels::svd_attend(st.svd,m.q,m.sel_ids,m.steps_dev,(int)m.cap,(int)T,m.attn,m.cs,err)) return false;
                         // No future-derived basis is visible to any query inside this segment.
-                        if(st.svd.tail_rows==4096 && !strata::kernels::svd_seal(st.svd,m.cs,err)) return false;
+                        if(st.svd.tail_rows==strata::kernels::kSvdChunk){
+                            if(svd_pending_count==64){err="SVD: too many pending layers";return false;}
+                            svd_pending[svd_pending_count++]=&st.svd;
+                        }
                     } else
 #endif
                     if (!gated && (old_attn || !strata::kernels::qsa_prompt_attn_batch(m.q, pools, m.sel_ids, m.steps_dev, m.cap, s,
@@ -7755,6 +7761,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
 #endif
             }
         }
+#if defined(STRATA_HAVE_SVD_INT8)
+        if(!strata::kernels::svd_seal_many(svd_pending,svd_pending_count,m.cs,err))return false;
+#endif
         if (!ple_land()) return false;   // a stage that ends before layer 1: the rows land anyway, the next gather starts
         if (issuer.joinable()) {
             issuer.join();

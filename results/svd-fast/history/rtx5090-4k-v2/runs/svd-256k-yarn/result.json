@@ -1,0 +1,265 @@
+{
+  "started_at": "2026-12-05T03:30:42.952281+00:00",
+  "status": "completed",
+  "kv": "svd-int8",
+  "budget": 0.16,
+  "balance": true,
+  "rope": "yarn",
+  "context_capacity": 262656,
+  "engine_sha256": "ea4447270f308f713d5230105bd0cb41f9cadc5fc6f24a5ad550725fe6eb5e47",
+  "engine_pid": 2164,
+  "startup_seconds": 34.796502899960615,
+  "runtime_device_memory": {
+    "ready": {
+      "total_bytes": 34162343936,
+      "free_bytes": 755716096,
+      "used_device_bytes": 33406627840,
+      "expert_slots": 18229,
+      "expert_cache_bytes": 25199769600
+    },
+    "document_sealed": {
+      "total_bytes": 34162343936,
+      "free_bytes": 356057088,
+      "used_device_bytes": 33806286848,
+      "expert_slots": 18229,
+      "expert_cache_bytes": 25199769600
+    },
+    "answer_complete": {
+      "total_bytes": 34162343936,
+      "free_bytes": 673927168,
+      "used_device_bytes": 33488416768,
+      "expert_slots": 18229,
+      "expert_cache_bytes": 25199769600
+    }
+  },
+  "seal_seconds": 0.07238039997173473,
+  "document_seal": "SEALED 262078",
+  "document_wall_seconds": 146.84235019999323,
+  "question_generation_wall_seconds": 2.874225700041279,
+  "raw_decoded_output": "TARGET_00=945471506\nTARGET_01=134807734\nTARGET_02=048010655\nTARGET_03=961640763\nTARGET_04=187753544\nTARGET_05=333168737\nTARGET_06=291018212\nTARGET_07=332139223<|im_end|>",
+  "observed_pairs": {
+    "TARGET_00": [
+      "945471506"
+    ],
+    "TARGET_01": [
+      "134807734"
+    ],
+    "TARGET_02": [
+      "048010655"
+    ],
+    "TARGET_03": [
+      "961640763"
+    ],
+    "TARGET_04": [
+      "187753544"
+    ],
+    "TARGET_05": [
+      "333168737"
+    ],
+    "TARGET_06": [
+      "291018212"
+    ],
+    "TARGET_07": [
+      "332139223"
+    ]
+  },
+  "input": {
+    "seed": 20261203,
+    "input_tokens": 262144,
+    "document_tokens": 262078,
+    "question_tokens": 66,
+    "sealed_full_segments": 63,
+    "exact_document_tail": 4030,
+    "positions": [
+      13103,
+      46799,
+      80495,
+      114191,
+      147886,
+      181582,
+      215278,
+      248974
+    ],
+    "expected": [
+      [
+        "TARGET_00",
+        "945471506"
+      ],
+      [
+        "TARGET_01",
+        "134807734"
+      ],
+      [
+        "TARGET_02",
+        "048010655"
+      ],
+      [
+        "TARGET_03",
+        "961640763"
+      ],
+      [
+        "TARGET_04",
+        "187753544"
+      ],
+      [
+        "TARGET_05",
+        "333168737"
+      ],
+      [
+        "TARGET_06",
+        "291018212"
+      ],
+      [
+        "TARGET_07",
+        "332139223"
+      ]
+    ],
+    "prompt_sha256": "6baafbc83515faee81e32575379b061d4710dcf19058a151b81c712b369c2dfb",
+    "tokenizer_pre": "qwen35"
+  },
+  "answer": "TARGET_00=945471506\nTARGET_01=134807734\nTARGET_02=048010655\nTARGET_03=961640763\nTARGET_04=187753544\nTARGET_05=333168737\nTARGET_06=291018212\nTARGET_07=332139223",
+  "output_ids": [
+    44066,
+    62,
+    15,
+    15,
+    28,
+    24,
+    19,
+    20,
+    19,
+    22,
+    16,
+    20,
+    15,
+    21,
+    198,
+    44066,
+    62,
+    15,
+    16,
+    28,
+    16,
+    18,
+    19,
+    23,
+    15,
+    22,
+    22,
+    18,
+    19,
+    198,
+    44066,
+    62,
+    15,
+    17,
+    28,
+    15,
+    19,
+    23,
+    15,
+    16,
+    15,
+    21,
+    20,
+    20,
+    198,
+    44066,
+    62,
+    15,
+    18,
+    28,
+    24,
+    21,
+    16,
+    21,
+    19,
+    15,
+    22,
+    21,
+    18,
+    198,
+    44066,
+    62,
+    15,
+    19,
+    28,
+    16,
+    23,
+    22,
+    22,
+    20,
+    18,
+    20,
+    19,
+    19,
+    198,
+    44066,
+    62,
+    15,
+    20,
+    28,
+    18,
+    18,
+    18,
+    16,
+    21,
+    23,
+    22,
+    18,
+    22,
+    198,
+    44066,
+    62,
+    15,
+    21,
+    28,
+    17,
+    24,
+    16,
+    15,
+    16,
+    23,
+    17,
+    16,
+    17,
+    198,
+    44066,
+    62,
+    15,
+    22,
+    28,
+    18,
+    18,
+    17,
+    16,
+    18,
+    24,
+    17,
+    17,
+    18,
+    248046
+  ],
+  "matches": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "correct": 8,
+  "cached_document_tokens": 262078,
+  "first_answer_token": 44066,
+  "first_answer_logprobs": "LP -0.343717 44066:-0.343717 97149:-2.069174 103715:-2.733263 96580:-3.329351 95772:-4.204124 96200:-4.534033 105090:-5.495710 145859:-5.882793 98642:-5.991777 97622:-6.255281 2:-6.490949 96847:-6.871191 99442:-6.872665 16:-7.003022 141724:-7.043656 99924:-7.053947 51:-7.125921 5480:-7.299338 110324:-7.382530 97018:-7.424043",
+  "document_done": "DONE 0 262079 146748.7 0.0 length 0 0 0 0 0 0 0 0.0 262079 0 chunk=4096 experts_streamed=504776",
+  "answer_done": "DONE 120 262144 298.9 2557.2 stop 0 0 262078 48775 57600 8825 0 0.0 66 0 chunk=65 experts_streamed=349",
+  "decode_ms": 2557.2,
+  "decode_tps": 46.926325668700144,
+  "prefill_seconds": 147.11998039997175,
+  "prefill_tps": 1781.8381927955336,
+  "returncode": 0,
+  "finished_at": "2026-12-05T03:33:54.128064+00:00"
+}

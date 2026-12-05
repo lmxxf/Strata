@@ -1,0 +1,39 @@
+{
+  "host": "rtx5090",
+  "segment_tokens": 16384,
+  "records": 1,
+  "independent_scoring": "passed",
+  "input_hashes": "passed",
+  "strict_seal": "passed",
+  "fixed_cli": "passed",
+  "failed_short_cases": [],
+  "rows": [
+    {
+      "host": "rtx5090",
+      "segment_tokens": 16384,
+      "run": "svd-1m-yarn",
+      "document_tokens": 1048510,
+      "input_tokens": 1048576,
+      "correct": 0,
+      "total": 8,
+      "exact_recitation": null,
+      "startup_seconds": 38.18560269998852,
+      "seal_seconds": 0.08050709997769445,
+      "prefill_seconds": 779.4945070999777,
+      "prefill_tps": 1345.199985951293,
+      "decode_tps": 29.94385527136619,
+      "last_full_pp_seconds": 3.638,
+      "last_full_pp_position": 1044480,
+      "last_16_full_pp_max_seconds": 3.678,
+      "wddm_budget_mib": null,
+      "expert_slots": 14981,
+      "expert_cache_gib": 19.287443161010742,
+      "device_used_snapshot_max_gib": 31.48651123046875,
+      "packed_history_gib": 3.5085281431674957,
+      "exact_tail_gib": 0.375,
+      "engine_sha256": "dd9d31475eda984c5a66be00be5e26dc11062c28256441e582808d4aa5be2912",
+      "prompt_sha256": "471db8e78150e9b0a170fbb711e47eb93a3e1dd80cc6afb8b17c2b9163f4f1ae",
+      "engine_pid": 23152
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "scope": "Windows GPUProcessMemory counters on the same RX 9070 XT adapter",
+  "earlier_set": "amd9070 fast-v1 512K",
+  "earlier_dwm_dedicated_mib_min": 466,
+  "earlier_dwm_dedicated_mib_max": 471,
+  "final_run_live_dwm_dedicated_mib": 2843,
+  "same_adapter_verified": true,
+  "adapter_instance_suffix": "luid_0x00000000_0x000179B7_phys_0",
+  "earlier_512k_expert_slots": 5985,
+  "final_512k_expert_slots": 4677,
+  "kernel_private_segment_fixed_size": 0,
+  "kernel_vgpr_spill_count": 0,
+  "interpretation": "Desktop GPU occupancy increased while the expert cache shrank. This is an environmental difference, not evidence of kernel scratch spilling. Process counters may share accounting and must not be summed as unique device allocation.",
+  "raw_evidence": "Unfiltered fast-v1 and fast-final memory samples retained in the local/target bundles; hip-kernel-metadata.txt records compiler resources."
+}

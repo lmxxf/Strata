@@ -40,3 +40,9 @@ second command's cached-prefix count to equal the document length. Each result r
 Windows GPU counters can be inconsistent (DWM reported more than physical VRAM
 at initial inventory); engine allocation categories and DXGI budget must accompany
 them. Do not present raw counter sums as actual device memory usage.
+
+Current optimization gates and matched measurements are in
+[`../svd-fast/`](../svd-fast/README.md). This directory preserves the historical
+scalar-kernel `<1e-6` gate and original experiment records. The new half-input
+matrix path has a separately declared tolerance and additional model/shape tests;
+do not relabel historical measurements with the new acceptance criterion.

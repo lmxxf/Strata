@@ -1,0 +1,7 @@
+{
+  "local_bundle": "/home/lmxxf/work/Strata/.strata-1m/svd-fast-raw/rtx5090-variants.tar.gz",
+  "sha256": "e3cd4489409d38373a3a3dd734fb66980e3f0b37b9497a39edbf3b45479936a4",
+  "target": "rtx5090:C:/Strata-Lab/svd-fast-results/segment8192",
+  "inputs": "rtx5090:C:/Strata-Lab/svd-inputs",
+  "note": "Unfiltered samples remain in the bundle. Published samples retain experiment PIDs only."
+}

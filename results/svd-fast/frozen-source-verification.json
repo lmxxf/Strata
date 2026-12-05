@@ -1,0 +1,12 @@
+{
+  "rtx5090": {
+    "engine_sha256": "99b937c599a4028c060c4bf20eac27693bef642b1ad023376dd2faf1d8ad1e37",
+    "source_files_verified": 16,
+    "local_source_matches": true
+  },
+  "amd9070": {
+    "engine_sha256": "ec92763f4d2699159d91c35b246c066c66812a08b09300a359b6399208a7be6c",
+    "source_files_verified": 16,
+    "local_source_matches": true
+  }
+}

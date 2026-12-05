@@ -1,0 +1,7 @@
+﻿{"segment_tokens":4096,"rank":143,"packed_capacity_bytes":5339376,"coordinate_rows":16384,"packed_fraction":0.159125805}
+{"test":"seal_pair_wall","mean_pair_ms":5007.803100,"twelve_layers_extrapolated_ms":30046.818600}
+{"test":"steady_seal_12_layers","wall_ms":202.621100}
+fixture segment_tokens=4096 selected_segments=256 full_segments=256
+{"rank":143,"segments":2,"tail":17,"max_abs_error":0.000552155352,"passed":true}
+{"test":"partial_document_seal_graph_replay","tail_start":8209,"max_abs_error":0.0014711483,"passed":true}
+{"test":"two_partial_seals_graph_replay","max_abs_error":0.000872264518,"passed":true}

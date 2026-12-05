@@ -1,0 +1,328 @@
+-- HIP: Using hipcc from relative path: C:/Strata-Lab/Strata/.rocm-win/Lib/site-packages/_rocm_sdk_devel/bin/hipcc.exe
+-- HIP_PLATFORM using hip_HIPCONFIG_EXECUTABLE: amd
+-- HIP: Using hipcc from relative path: C:/Strata-Lab/Strata/.rocm-win/Lib/site-packages/_rocm_sdk_devel/bin/hipcc.exe
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: C:/Strata-Lab/build-svd-fast-kernel
+[1/3] Building HIP object CMakeFiles/svd-test.dir/test.hip.obj
+In file included from C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test/test.hip:1:
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:49:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   49 |         hipFree(dk);hipFree(dv);
+      |         ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:49:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   49 |         hipFree(dk);hipFree(dv);
+      |                     ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:186:123: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  186 |     svd_cache_free(companion);svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})hipFree(p);
+      |                                                                                                                           ^~~~~~~~~~
+3 warnings generated when compiling for gfx1201.
+In file included from C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test/test.hip:1:
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:49:9: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   49 |         hipFree(dk);hipFree(dv);
+      |         ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:49:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   49 |         hipFree(dk);hipFree(dv);
+      |                     ^~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/experiments/svd-fast/hip-test\../kernel-test/test.cu:186:123: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  186 |     svd_cache_free(companion);svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})hipFree(p);
+      |                                                                                                                           ^~~~~~~~~~
+3 warnings generated when compiling for host.
+[2/3] Building HIP object CMakeFiles/svd-test.dir/C_/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip.obj
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:41:114: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   41 |     for(void* p:{(void*)w.gram,(void*)w.eval,(void*)w.b,(void*)w.a,(void*)w.work,(void*)w.bh,(void*)w.info})if(p)hipFree(p);
+      |                                                                                                                  ^~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:85:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_batch.inc:13:166: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   13 | void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.values,(void*)w.meta,(void*)w.scores})if(p)hipFree(p);if(w.host_count)hipHostFree(w.host_count);w=PromptWorkspace{};}
+      |                                                                                                                                                                      ^~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_batch.inc:13:193: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   13 | void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.values,(void*)w.meta,(void*)w.scores})if(p)hipFree(p);if(w.host_count)hipHostFree(w.host_count);w=PromptWorkspace{};}
+      |                                                                                                                                                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:154:15: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  154 |         if(p) hipFree(p);
+      |               ^~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:303:25: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  303 |     bool auto_plan=std::getenv("STRATA_SVD_AUTO")!=nullptr;
+      |                         ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:304:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  304 |     bool plan_stats=std::getenv("STRATA_SVD_PLAN_STATS")!=nullptr;
+      |                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:306:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  306 |     bool use_sparse=std::getenv("STRATA_SVD_SPARSE")!=nullptr,sampled=false;
+      |                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:313:17: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  313 |         if(std::getenv("STRATA_SVD_PLAN_STATS")&&(c.sealed%64==63||c.sealed==16))std::fprintf(stderr,"SVD_PLAN sealed=%d sample=%d mean_pairs=%.3f plan=%s\n",c.sealed,n,mean,use_sparse?"sparse":"two_pass");
+      |                 ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:320:63: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  320 |             if(first!=0||!sampled||n!=std::min(PB/2,queries)){hipMemsetAsync(meta,0,sizeof(int),cs);
+      |                                                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:331:55: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  331 |         bool two_pass=(auto_plan&&c.sealed>=16)||std::getenv("STRATA_SVD_TWO_PASS")!=nullptr;
+      |                                                       ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:332:42: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  332 |         bool profile=queries==4096&&std::getenv("STRATA_SVD_PROFILE");hipEvent_t marks[8];
+      |                                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:333:39: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  333 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                       ^~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:333:58: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  333 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:335:20: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  335 |         if(profile)hipEventRecord(marks[1],cs);
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:340:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  340 |             if(profile&&first==0)hipEventRecord(marks[2],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:344:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  344 |                 if(profile&&first==0)hipEventRecord(marks[3],cs);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:346:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  346 |                 if(profile&&first==0)hipEventRecord(marks[4],cs);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:349:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  349 |                 if(profile&&first==0)hipEventRecord(marks[5],cs);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:353:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  353 |             if(profile&&first==0)hipEventRecord(marks[3],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:355:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  355 |             if(profile&&first==0)hipEventRecord(marks[4],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:357:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  357 |             if(profile&&first==0)hipEventRecord(marks[5],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:366:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  366 |             if(profile&&first==0)hipEventRecord(marks[6],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:369:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  369 |             if(profile&&first==0)hipEventRecord(marks[7],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:371:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  371 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:371:83: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  371 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:371:229: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  371 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                                                                                                                                                                     ^~~~~~~~~~~~~~~~~~
+26 warnings generated when compiling for gfx1201.
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:41:114: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   41 |     for(void* p:{(void*)w.gram,(void*)w.eval,(void*)w.b,(void*)w.a,(void*)w.work,(void*)w.bh,(void*)w.info})if(p)hipFree(p);
+      |                                                                                                                  ^~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:85:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_batch.inc:13:166: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   13 | void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.values,(void*)w.meta,(void*)w.scores})if(p)hipFree(p);if(w.host_count)hipHostFree(w.host_count);w=PromptWorkspace{};}
+      |                                                                                                                                                                      ^~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_batch.inc:13:193: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+   13 | void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.values,(void*)w.meta,(void*)w.scores})if(p)hipFree(p);if(w.host_count)hipHostFree(w.host_count);w=PromptWorkspace{};}
+      |                                                                                                                                                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:154:15: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  154 |         if(p) hipFree(p);
+      |               ^~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:303:25: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  303 |     bool auto_plan=std::getenv("STRATA_SVD_AUTO")!=nullptr;
+      |                         ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:304:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  304 |     bool plan_stats=std::getenv("STRATA_SVD_PLAN_STATS")!=nullptr;
+      |                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:306:26: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  306 |     bool use_sparse=std::getenv("STRATA_SVD_SPARSE")!=nullptr,sampled=false;
+      |                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:313:17: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  313 |         if(std::getenv("STRATA_SVD_PLAN_STATS")&&(c.sealed%64==63||c.sealed==16))std::fprintf(stderr,"SVD_PLAN sealed=%d sample=%d mean_pairs=%.3f plan=%s\n",c.sealed,n,mean,use_sparse?"sparse":"two_pass");
+      |                 ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:320:63: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  320 |             if(first!=0||!sampled||n!=std::min(PB/2,queries)){hipMemsetAsync(meta,0,sizeof(int),cs);
+      |                                                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:331:55: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  331 |         bool two_pass=(auto_plan&&c.sealed>=16)||std::getenv("STRATA_SVD_TWO_PASS")!=nullptr;
+      |                                                       ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:332:42: warning: 'getenv' is deprecated: This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. [-Wdeprecated-declarations]
+  332 |         bool profile=queries==4096&&std::getenv("STRATA_SVD_PROFILE");hipEvent_t marks[8];
+      |                                          ^
+C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt\stdlib.h:1183:20: note: 'getenv' has been explicitly marked deprecated here
+ 1183 |     _Check_return_ _CRT_INSECURE_DEPRECATE(_dupenv_s)
+      |                    ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:368:55: note: expanded from macro '_CRT_INSECURE_DEPRECATE'
+  368 |         #define _CRT_INSECURE_DEPRECATE(_Replacement) _CRT_DEPRECATE_TEXT(    \
+      |                                                       ^
+D:\DLSSNR-Lab\build-tools\VC\Tools\MSVC\14.44.35207\include\vcruntime.h:358:47: note: expanded from macro '_CRT_DEPRECATE_TEXT'
+  358 | #define _CRT_DEPRECATE_TEXT(_Text) __declspec(deprecated(_Text))
+      |                                               ^
+In file included from C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda/kv_svd.hip:1:
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:333:39: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  333 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                       ^~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:333:58: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  333 |         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+      |                                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:335:20: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  335 |         if(profile)hipEventRecord(marks[1],cs);
+      |                    ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:340:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  340 |             if(profile&&first==0)hipEventRecord(marks[2],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:344:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  344 |                 if(profile&&first==0)hipEventRecord(marks[3],cs);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:346:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  346 |                 if(profile&&first==0)hipEventRecord(marks[4],cs);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:349:38: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  349 |                 if(profile&&first==0)hipEventRecord(marks[5],cs);
+      |                                      ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:353:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  353 |             if(profile&&first==0)hipEventRecord(marks[3],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:355:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  355 |             if(profile&&first==0)hipEventRecord(marks[4],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:357:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  357 |             if(profile&&first==0)hipEventRecord(marks[5],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:366:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  366 |             if(profile&&first==0)hipEventRecord(marks[6],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:369:34: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  369 |             if(profile&&first==0)hipEventRecord(marks[7],cs);
+      |                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:371:21: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  371 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:371:83: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  371 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:/Strata-Lab/Strata-svd/engine/src/kernels/cuda\kv_svd_impl.inc:371:229: warning: ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute [-Wunused-value]
+  371 |         if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+      |                                                                                                                                                                                                                                     ^~~~~~~~~~~~~~~~~~
+26 warnings generated when compiling for host.
+[3/3] Linking HIP executable svd-test.exe
+clang++: warning: argument unused during compilation: '--rtlib=compiler-rt' [-Wunused-command-line-argument]
+{"segment_tokens":4096,"rank":143,"packed_capacity_bytes":341720064,"coordinate_rows":1048576,"packed_fraction":0.159125805}
+{"test":"seal_pair_wall","mean_pair_ms":5028.213450,"twelve_layers_extrapolated_ms":30169.280700}
+{"test":"steady_seal_12_layers","wall_ms":204.993200}
+fixture segment_tokens=4096 selected_segments=256 full_segments=256
+{"rank":143,"segments":2,"tail":17,"max_abs_error":0.000552457096,"passed":true}
+{"test":"partial_document_seal_graph_replay","tail_start":8209,"max_abs_error":0.0014680005,"passed":true}
+{"test":"two_partial_seals_graph_replay","max_abs_error":0.000872774926,"passed":true}
+{"test":"synthetic_1m_sparse_attention","queries":128,"selected":2048,"batch_ms":7.709920,"per_query_ms":0.060234}
+{"test":"synthetic_1m_prefill_block","queries":4096,"selected":2048,"layer_ms":218.485779,"twelve_layers_ms":2621.829346}
+{"test":"1m_first_middle_last_vs_float_reference","max_abs_error":0.000622361898,"passed":true}

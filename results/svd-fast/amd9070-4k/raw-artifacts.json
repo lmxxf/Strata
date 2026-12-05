@@ -1,0 +1,7 @@
+{
+  "local_bundle": "/home/lmxxf/work/Strata/.strata-1m/svd-fast-raw/amd9070-final.tar.gz",
+  "sha256": "d27b0d9647f402d003428254d22beaec9ef5eba4167bd7b3aadab8e7cc3a3dcc",
+  "target": "amd9070:C:/Strata-Lab/svd-fast-results/fast-final",
+  "inputs": "amd9070:C:/Strata-Lab/svd-inputs",
+  "note": "Unfiltered samples remain in the bundle. Published samples retain experiment PIDs only."
+}

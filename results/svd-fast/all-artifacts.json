@@ -1,0 +1,16 @@
+{
+  "rtx5090": {
+    "local_bundle": "/home/lmxxf/work/Strata/.strata-1m/svd-fast-raw/rtx5090-all.tar.gz",
+    "sha256": "d2451a255e0e8d7d88b2c658814a2b64448f807bd198d498a88549d0a31d1e32",
+    "bytes": 4497208,
+    "target": "C:/Strata-Lab/svd-fast-results",
+    "includes": "All raw model trials, rejected gates, unfiltered memory samples, build logs and service logs; executables remain on target."
+  },
+  "amd9070": {
+    "local_bundle": "/home/lmxxf/work/Strata/.strata-1m/svd-fast-raw/amd9070-all.tar.gz",
+    "sha256": "94aadbdeb154b0f872df82bbb611072cfb125800c399c5c3852b1d49712d2862",
+    "bytes": 1971282,
+    "target": "C:/Strata-Lab/svd-fast-results",
+    "includes": "All raw model trials, rejected gates, unfiltered memory samples, build logs and service logs; executables remain on target."
+  }
+}

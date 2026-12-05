@@ -1,0 +1,86 @@
+--- a/engine/src/kernels/cuda/kv_svd_impl.inc
++++ b/engine/src/kernels/cuda/kv_svd_impl.inc
+@@ -328,6 +328,7 @@
+     }
+     if(queries>16 && c.rank==143 && c.sealed>0 && capture_status==hipStreamCaptureStatusNone){
+         auto cs=(hipStream_t)stream;auto& w=prompt_work;int active=c.sealed;
++        bool raw_codes=balance_coordinates&&std::getenv("STRATA_SVD_RAW_CODES");
+         bool two_pass=(auto_plan&&c.sealed>=16)||std::getenv("STRATA_SVD_TWO_PASS")!=nullptr;
+         bool profile=queries==4096&&std::getenv("STRATA_SVD_PROFILE");hipEvent_t marks[8];
+         if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+@@ -339,13 +340,13 @@
+             for(int group=0;group<2;++group)if(!prompt_gemm(seal_work.blas,true,PR,columns,HD,w.bk+group*PR*HD,HD,2*PR*HD,w.q+group*columns*HD,HD,0,w.latent+group*columns*PR,PR,2*columns*PR,active,true)){err="SVD: batch Q projection failed";return false;}
+             if(profile&&first==0)hipEventRecord(marks[2],cs);
+             if(two_pass){
+-                sparse_scores<false><<<dim3(n,2,active),128,0,cs>>>(c,q+size_t(first)*H*HD,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.scores);
+-                sparse_scores<true><<<dim3(n,2),128,0,cs>>>(c,q+size_t(first)*H*HD,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.scores);
++                sparse_scores<false><<<dim3(n,2,active),128,0,cs>>>(c,q+size_t(first)*H*HD,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.scores,raw_codes);
++                sparse_scores<true><<<dim3(n,2),128,0,cs>>>(c,q+size_t(first)*H*HD,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.scores,raw_codes);
+                 if(profile&&first==0)hipEventRecord(marks[3],cs);
+                 sparse_probabilities<<<dim3(n,H),256,0,cs>>>(w.scores,steps+first*kStepCount,cap,w.meta);
+                 if(profile&&first==0)hipEventRecord(marks[4],cs);
+-                sparse_values<false><<<dim3(n,2,active),128,0,cs>>>(c,w.scores,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,active,w.work,c.attention_scratch);
+-                sparse_values<true><<<dim3(n,2),128,0,cs>>>(c,w.scores,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,active,w.work,c.attention_scratch);
++                sparse_values<false><<<dim3(n,2,active),128,0,cs>>>(c,w.scores,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,active,w.work,c.attention_scratch,raw_codes);
++                sparse_values<true><<<dim3(n,2),128,0,cs>>>(c,w.scores,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,active,w.work,c.attention_scratch,raw_codes);
+                 if(profile&&first==0)hipEventRecord(marks[5],cs);
+             }else{
+             small_latent_attention<<<dim3(n,2,active),128,0,cs>>>(c,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.work,w.meta);
+--- a/engine/src/kernels/cuda/kv_svd_prob.inc
++++ b/engine/src/kernels/cuda/kv_svd_prob.inc
+@@ -6,7 +6,7 @@
+     __half q[16][Stride],coord[16][Stride],b[256];float score[256];
+ };
+ template<bool Tail>
+-__global__ void sparse_scores(SvdCache c,const float* q,const __half* projected,const int32_t* ids,const int32_t* steps,int cap,int n,float* scores){
++__global__ void sparse_scores(SvdCache c,const float* q,const __half* projected,const int32_t* ids,const int32_t* steps,int cap,int n,float* scores,bool raw_codes){
+     __shared__ SvdScoreShared<Tail> sm;
+     constexpr int width=Tail?HD:PR,stride=SvdScoreShared<Tail>::Stride;
+     int qi=blockIdx.x,group=blockIdx.y,seg=Tail?*c.sealed_device:int(blockIdx.z),t=threadIdx.x,lane=t&31,warp=t/32;
+@@ -16,7 +16,7 @@
+     for(int i=t;i<16*width;i+=128){int h=i/width,r=i%width;sm.q[h][r]=h<12?(Tail?__float2half(q[(size_t(qi)*H+group*12+h)*HD+r]):projected[(base+h)*PR+r]):__float2half(0.f);}
+     __syncthreads();
+     for(int first=lo;first<hi;first+=16){int m=min(16,hi-first);
+-        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[cr*c.rank+r])*__half2float(((__half*)c.sak)[cr]):0.f);}sm.coord[row][r]=__float2half(v);}
++        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[cr*c.rank+r])*(raw_codes?1.f:__half2float(((__half*)c.sak)[cr])):0.f);}sm.coord[row][r]=__float2half(v);}
+         __syncthreads();
+         if(warp==0){SvdMmaTile acc;acc.clear();for(int r0=0;r0<width;r0+=16){for(int i=lane;i<256;i+=32)sm.b[i]=sm.coord[i%16][r0+i/16];
+ #ifdef __HIPCC__
+@@ -27,7 +27,7 @@
+             acc.madd(&sm.q[0][r0],stride,sm.b,16);
+         }acc.store(sm.score,16);}
+         __syncthreads();
+-        for(int i=t;i<12*m;i+=128){int h=i/m,j=i%m;scores[(size_t(qi)*H+group*12+h)*cap+first+j]=sm.score[h*16+j]*.0625f;}
++        for(int i=t;i<12*m;i+=128){int h=i/m,j=i%m;size_t cr=coordinate_base(seg,start)+selected[first+j]-start;float scale=(!Tail&&raw_codes)?__half2float(((__half*)c.sak)[cr]):1.f;scores[(size_t(qi)*H+group*12+h)*cap+first+j]=sm.score[h*16+j]*(.0625f*scale);}
+         __syncthreads();
+     }
+ }
+@@ -40,7 +40,7 @@
+ }
+ template<bool Tail> struct alignas(32) SvdValueShared {static constexpr int Stride=Tail?264:152;__half p[16][24],coord[16][Stride];float result[4][256];};
+ template<bool Tail>
+-__global__ void sparse_values(SvdCache c,const float* probabilities,const int32_t* ids,const int32_t* steps,int cap,int n,int active,__half* latent,float* tail){
++__global__ void sparse_values(SvdCache c,const float* probabilities,const int32_t* ids,const int32_t* steps,int cap,int n,int active,__half* latent,float* tail,bool raw_codes){
+     __shared__ SvdValueShared<Tail> sm;
+     constexpr int width=Tail?HD:PR,stride=SvdValueShared<Tail>::Stride,tiles=Tail?4:3;
+     int qi=blockIdx.x,group=blockIdx.y,seg=Tail?*c.sealed_device:int(blockIdx.z),t=threadIdx.x,lane=t&31,warp=t/32;
+@@ -48,8 +48,8 @@
+     int lo=lower_bound_id(selected,count,start),hi=Tail?count:lower_bound_id(selected,count,c.starts[seg+1]);
+     SvdMmaTile acc[tiles];for(int k=0;k<tiles;++k)acc[k].clear();
+     for(int first=lo;first<hi;first+=16){int m=min(16,hi-first);
+-        for(int i=t;i<256;i+=128){int h=i/16,j=i%16;sm.p[h][j]=__float2half(h<12&&j<m?probabilities[(size_t(qi)*H+group*12+h)*cap+first+j]:0.f);}
+-        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[cr*c.rank+r])*__half2float(((__half*)c.sav)[cr]):0.f);}sm.coord[row][r]=__float2half(v);}
++        for(int i=t;i<256;i+=128){int h=i/16,j=i%16;float p=h<12&&j<m?probabilities[(size_t(qi)*H+group*12+h)*cap+first+j]:0.f;if(!Tail&&raw_codes&&j<m){size_t cr=coordinate_base(seg,start)+selected[first+j]-start;p*=256.f*__half2float(((__half*)c.sav)[cr]);}sm.p[h][j]=__float2half(p);}
++        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[cr*c.rank+r])*(raw_codes?1.f:__half2float(((__half*)c.sav)[cr])):0.f);}sm.coord[row][r]=__float2half(v);}
+         __syncthreads();
+         for(int k=0;k<tiles;++k){int r0=warp*16+k*64;if(r0<width)acc[k].madd(&sm.p[0][0],24,&sm.coord[0][r0],stride);}
+         __syncthreads();
+@@ -62,7 +62,7 @@
+ #endif
+         for(int i=lane;i<12*16;i+=32){int h=i/16,r=r0+i%16;float v=sm.result[warp][i];
+             if(Tail)tail[(size_t(qi)*H+group*12+h)*(HD+2)+r]=v;
+-            else latent[((size_t(group)*n+qi)*12+h)*active*PR+seg*PR+r]=__float2half(v);
++            else latent[((size_t(group)*n+qi)*12+h)*active*PR+seg*PR+r]=__float2half(raw_codes?v/256.f:v);
+         }
+     }
+ }

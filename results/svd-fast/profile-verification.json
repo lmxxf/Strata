@@ -1,0 +1,10 @@
+{
+  "rtx5090": {
+    "Path": "C:\\Strata-Lab\\Strata\\terminal\\data\\expert-profile.bin",
+    "Hash": "8F59B4AA8873209DFF11C11E37BCDA9529A1335B724A1AFEEA37BF6388975BAF"
+  },
+  "amd9070": {
+    "Path": "C:\\Strata-Lab\\Strata-svd\\terminal\\data\\expert-profile.bin",
+    "Hash": "8F59B4AA8873209DFF11C11E37BCDA9529A1335B724A1AFEEA37BF6388975BAF"
+  }
+}

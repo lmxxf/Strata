@@ -1,0 +1,22 @@
+{
+  "engine_sha256": "dd9d31475eda984c5a66be00be5e26dc11062c28256441e582808d4aa5be2912",
+  "source": {
+    "engine\\src\\kernels\\cuda\\kv_svd.cu": "f8f15df2b6dc93d080c75ebb989e5959d70e3a39b15f7f351af3f9521802951d",
+    "engine\\src\\kernels\\cuda\\kv_svd.hip": "f8f15df2b6dc93d080c75ebb989e5959d70e3a39b15f7f351af3f9521802951d",
+    "engine\\src\\kernels\\cuda\\kv_svd_backend.cuh": "ccbab1af4871436eaaddc2bfcce24f127d0ab8ed3c9c855612989fefe39d39bc",
+    "engine\\src\\kernels\\cuda\\kv_svd_batch.inc": "2bd9de09cfe2caedf87fa0a3c4c19f0af07c3e8b91be706ee1cbc70595d478f7",
+    "engine\\src\\kernels\\cuda\\kv_svd_impl.inc": "3412db7d57288ae313fe27afe3c0066e9e8dfeaccf6984a8001e1ca02d152b07",
+    "engine\\src\\kernels\\cuda\\kv_svd_latent.inc": "9bb924daf7d3376f58adcc2ca821547a59430a1bd7e64dfcfdc1fe5a58b65d97",
+    "engine\\src\\kernels\\cuda\\kv_svd_mma.cuh": "87897c0a0f4cad4d940c2f93a74f7f8156210acb6773ef8dbda3213abc0fe278",
+    "engine\\src\\kernels\\cuda\\kv_svd_pairs.inc": "ca6400e0507b3a302c71987b2343723f42d234aacd2435799901dd8575dbd523",
+    "engine\\src\\kernels\\cuda\\kv_svd_prob.inc": "53ee93273c00e29d863403dfff50492fb9a755722eb7831c2cc27f78029e7f70",
+    "engine\\src\\kernels\\cuda\\kv_svd_prompt.inc": "b2f6eae573e347793936f2cb5e6929d2f95ee762904db2818d2cf059a75fa309",
+    "engine\\src\\kernels\\cuda\\kv_svd_seal_batch.inc": "dcd390fa95b391db783c8bbbfe68ad1ee2f1614e457165ab54deb869de810cdc",
+    "engine\\src\\kernels\\cuda\\kv_svd_small.inc": "d1f495378ab90f3a5cb9575d09d4e8fd0b0fcfd90d98531ba003884ca8594423",
+    "engine\\include\\strata\\kernels\\kv_svd.hpp": "da414fb1b0fa4c3be6e5918b96d2be8850e76f62f33a1f8a2edc322e70952c6f",
+    "engine\\src\\prefill\\prefill.cpp": "77a46a24e7c4283cdc1071937a6f6aaeb6fcef613ca087f359bb5b84317e4a32",
+    "engine\\src\\program\\generate.cpp": "5d2dc836ad5e9909df2d1d6e51cc099e111590a7de5e56354c51621603a3dd7c",
+    "engine\\cmake\\strata_gpu_engine.cmake": "2a9503c23ad6207f551078195b5aafc9e117edf3101d11373fec98a2568e1d4a"
+  },
+  "source_bundle_sha256": "24dabe7cb80072e9cca292838c4615a15179730f821d31d70077dc4a080ddda4"
+}

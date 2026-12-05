@@ -32,12 +32,12 @@ def environment():
     env['PATH']=str(Path(sys.executable).parent)+';'+str(Path(sys.executable).parent/'Scripts')+';'+str(cuda/'bin')+';'+str(cuda/'bin/x64')+';'+env.get('PATH','')
     return env
 
-def build(root,build_dir,jobs=4,svd=True):
+def build(root,build_dir,jobs=4,svd=True,segment=4096):
     env=environment()
     capability=subprocess.check_output(['nvidia-smi','--query-gpu=compute_cap','--format=csv,noheader'],text=True).splitlines()[0].strip().replace('.','')
     cmake=shutil.which('cmake',path=env['PATH'])
     if not cmake:raise RuntimeError('CMake not found in the build environment')
-    args=[cmake,'-G','Ninja','-S',str(root/'engine'),'-B',str(build_dir),'-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CUDA_FLAGS=--use-local-env','-DSTRATA_ENABLE_CUDA=ON','-DSTRATA_ENABLE_HIP=OFF',f'-DCMAKE_CUDA_ARCHITECTURES={capability}',f'-DSTRATA_ENABLE_SVD_INT8={"ON" if svd else "OFF"}','-DSTRATA_BUILD_TESTS=OFF','-DSTRATA_BUILD_SPLIT=OFF']
+    args=[cmake,'-G','Ninja','-S',str(root/'engine'),'-B',str(build_dir),'-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CUDA_FLAGS=--use-local-env','-DSTRATA_ENABLE_CUDA=ON','-DSTRATA_ENABLE_HIP=OFF',f'-DCMAKE_CUDA_ARCHITECTURES={capability}',f'-DSTRATA_ENABLE_SVD_INT8={"ON" if svd else "OFF"}',f'-DSTRATA_SVD_SEGMENT={segment}','-DSTRATA_BUILD_TESTS=OFF','-DSTRATA_BUILD_SPLIT=OFF']
     subprocess.run(args,env=env,check=True)
     subprocess.run([cmake,'--build',str(build_dir),'--target','strata','strata-device','-j',str(jobs)],env=env,check=True)
     return build_dir/'strata.exe'

@@ -1,0 +1,7 @@
+{
+  "segment_tokens": 8192,
+  "rank": 143,
+  "prefill": 4096,
+  "exe": "C:\\Strata-Lab\\build-svd-seg8192\\strata.exe",
+  "sha256": "08a44932e6bd484280facbac8398ae5c48099193b0e49a4229114e9d16a915e9"
+}

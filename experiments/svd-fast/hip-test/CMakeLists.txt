@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.24)
+project(strata_svd_test LANGUAGES CXX HIP)
+set(CMAKE_CXX_STANDARD 17)
+find_package(hip REQUIRED CONFIG)
+find_package(hipblas REQUIRED CONFIG)
+find_package(hipsolver REQUIRED CONFIG)
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+add_executable(svd-test test.hip "${ROOT}/engine/src/kernels/cuda/kv_svd.hip")
+target_include_directories(svd-test PRIVATE "${ROOT}/engine/include")
+target_link_libraries(svd-test PRIVATE hip::host roc::hipblas roc::hipsolver)
+
+set(STRATA_SVD_SEGMENT "4096" CACHE STRING "SVD segment rows")
+target_compile_definitions(svd-test PRIVATE STRATA_SVD_SEGMENT=${STRATA_SVD_SEGMENT})

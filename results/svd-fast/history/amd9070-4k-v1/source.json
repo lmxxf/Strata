@@ -1,0 +1,19 @@
+{
+  "engine_sha256": "7056e08232eab880bee34654b2791e54efbec5c75ada866a80cc914612d6211e",
+  "source": {
+    "engine\\src\\kernels\\cuda\\kv_svd.hip": "f8f15df2b6dc93d080c75ebb989e5959d70e3a39b15f7f351af3f9521802951d",
+    "engine\\src\\kernels\\cuda\\kv_svd_backend.cuh": "8988c8b02ef60b5027f9da1ac2a4455841a0ba425d5770ddf3c49bdd0ce2a016",
+    "engine\\src\\kernels\\cuda\\kv_svd_batch.inc": "7123c83b3cf446f81a16b730c90fdc5d1fea29304573f5c82930fa8e8f11685c",
+    "engine\\src\\kernels\\cuda\\kv_svd_impl.inc": "af10193de7b32d38195a86a07979db925db6227dbbb2c9732d582fe2295e4fc5",
+    "engine\\src\\kernels\\cuda\\kv_svd_latent.inc": "715edffe8464435f7f0e343d39637386e12cc7ff871e346799f6f12283850f3d",
+    "engine\\src\\kernels\\cuda\\kv_svd_mma.cuh": "87897c0a0f4cad4d940c2f93a74f7f8156210acb6773ef8dbda3213abc0fe278",
+    "engine\\src\\kernels\\cuda\\kv_svd_prompt.inc": "292f1dcd53ef14bfa390bd44a159505a43af896fe305c3e6234db40304fe5ed7",
+    "engine\\src\\kernels\\cuda\\kv_svd_seal_batch.inc": "2c342c547f31d60d2585eab143df768fcbcd91d91a1a5ea9f5c2c7fa23a2a7a6",
+    "engine\\src\\kernels\\cuda\\kv_svd_small.inc": "44465cada15310e844cfc06a701432c3ec52e03311ff7775f113043df2030107",
+    "engine\\include\\strata\\kernels\\kv_svd.hpp": "e1ef7e3f5d83289600419eb9211ca125dcf3b1bb92f889759678747580df76cc",
+    "engine\\src\\prefill\\prefill.cpp": "1e0c41e5ca60f10ad0567680329268cad74f00c08680b44e0a6e82275c10680b",
+    "engine\\src\\program\\generate.cpp": "1a04b12672a92d7c639d913b92b84a2763905524d4fc49bc3f7655fcf8c906bd",
+    "engine\\cmake\\strata_gpu_engine.cmake": "2f0c864d4a7c716679fc3d4be5513cd086102f7a1b5c3f7964de799cac2ee679"
+  },
+  "source_bundle_sha256": "60cc1026b4804267cca5e7d838015c6a3c9f082fa3ba5fb20e4ca58e2036fa2b"
+}

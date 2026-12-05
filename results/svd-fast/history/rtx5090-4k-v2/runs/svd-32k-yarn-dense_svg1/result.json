@@ -1,0 +1,113 @@
+{
+  "started_at": "2026-12-05T03:29:38.708436+00:00",
+  "status": "completed",
+  "kv": "svd-int8",
+  "budget": 0.16,
+  "balance": true,
+  "rope": "yarn",
+  "context_capacity": 36864,
+  "engine_sha256": "ea4447270f308f713d5230105bd0cb41f9cadc5fc6f24a5ad550725fe6eb5e47",
+  "engine_pid": 8144,
+  "startup_seconds": 34.42281419999199,
+  "runtime_device_memory": {
+    "ready": {
+      "total_bytes": 34162343936,
+      "free_bytes": 860573696,
+      "used_device_bytes": 33301770240,
+      "expert_slots": 19232,
+      "expert_cache_bytes": 26586316800
+    },
+    "document_sealed": {
+      "total_bytes": 34162343936,
+      "free_bytes": 460783616,
+      "used_device_bytes": 33701560320,
+      "expert_slots": 19232,
+      "expert_cache_bytes": 26586316800
+    },
+    "answer_complete": {
+      "total_bytes": 34162343936,
+      "free_bytes": 778784768,
+      "used_device_bytes": 33383559168,
+      "expert_slots": 19232,
+      "expert_cache_bytes": 26586316800
+    }
+  },
+  "seal_seconds": 0.00023339997278526425,
+  "document_seal": "SEALED 32768",
+  "document_wall_seconds": 18.76260860002367,
+  "question_generation_wall_seconds": 0.6978738000034355,
+  "raw_decoded_output": "图形标签：ellipse；填充颜色：#19a6c2；透明度动画周期：23s<|im_end|>",
+  "exact_match": false,
+  "case_id": "dense_svg1",
+  "historical_fact_fraction": 1.0,
+  "historical_all_facts_correct": true,
+  "input": {
+    "case": {
+      "id": "dense_svg1",
+      "group": "svg",
+      "document": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 600\">\n<circle id=\"node00\" cx=\"20\" cy=\"40\" r=\"12\" fill=\"#e47329\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"12s\"/></circle>\n<rect id=\"node01\" x=\"43\" y=\"53\" width=\"31\" height=\"15\" fill=\"#8d31b7\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"13s\"/></rect>\n<ellipse id=\"node02\" cx=\"66\" cy=\"66\" rx=\"32\" ry=\"16\" fill=\"#42b86e\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"14s\"/></ellipse>\n<circle id=\"node03\" cx=\"89\" cy=\"79\" r=\"15\" fill=\"#c75381\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"15s\"/></circle>\n<rect id=\"node04\" x=\"112\" y=\"92\" width=\"34\" height=\"18\" fill=\"#5679d4\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"16s\"/></rect>\n<ellipse id=\"node05\" cx=\"135\" cy=\"105\" rx=\"35\" ry=\"19\" fill=\"#19a6c2\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"17s\"/></ellipse>\n<circle id=\"node06\" cx=\"158\" cy=\"118\" r=\"18\" fill=\"#e47329\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"18s\"/></circle>\n<rect id=\"node07\" x=\"181\" y=\"131\" width=\"37\" height=\"21\" fill=\"#8d31b7\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"19s\"/></rect>\n<ellipse id=\"node08\" cx=\"204\" cy=\"144\" rx=\"38\" ry=\"22\" fill=\"#42b86e\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"20s\"/></ellipse>\n<circle id=\"node09\" cx=\"227\" cy=\"157\" r=\"21\" fill=\"#c75381\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"21s\"/></circle>\n<rect id=\"node10\" x=\"250\" y=\"170\" width=\"40\" height=\"24\" fill=\"#5679d4\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"22s\"/></rect>\n<ellipse id=\"node11\" cx=\"273\" cy=\"183\" rx=\"41\" ry=\"25\" fill=\"#19a6c2\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"23s\"/></ellipse>\n<circle id=\"node12\" cx=\"296\" cy=\"196\" r=\"24\" fill=\"#e47329\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"24s\"/></circle>\n<rect id=\"node13\" x=\"319\" y=\"209\" width=\"43\" height=\"27\" fill=\"#8d31b7\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"25s\"/></rect>\n<ellipse id=\"node14\" cx=\"342\" cy=\"222\" rx=\"44\" ry=\"28\" fill=\"#42b86e\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"26s\"/></ellipse>\n<circle id=\"node15\" cx=\"365\" cy=\"235\" r=\"27\" fill=\"#c75381\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"27s\"/></circle>\n<rect id=\"node16\" x=\"388\" y=\"248\" width=\"46\" height=\"30\" fill=\"#5679d4\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"28s\"/></rect>\n<ellipse id=\"node17\" cx=\"411\" cy=\"261\" rx=\"47\" ry=\"31\" fill=\"#19a6c2\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"29s\"/></ellipse>\n<circle id=\"node18\" cx=\"434\" cy=\"274\" r=\"30\" fill=\"#e47329\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"30s\"/></circle>\n<rect id=\"node19\" x=\"457\" y=\"287\" width=\"49\" height=\"33\" fill=\"#8d31b7\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"31s\"/></rect>\n<ellipse id=\"node20\" cx=\"480\" cy=\"300\" rx=\"50\" ry=\"34\" fill=\"#42b86e\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"32s\"/></ellipse>\n<circle id=\"node21\" cx=\"503\" cy=\"313\" r=\"33\" fill=\"#c75381\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"33s\"/></circle>\n<rect id=\"node22\" x=\"526\" y=\"326\" width=\"52\" height=\"36\" fill=\"#5679d4\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"34s\"/></rect>\n<ellipse id=\"node23\" cx=\"549\" cy=\"339\" rx=\"53\" ry=\"37\" fill=\"#19a6c2\"><animate attributeName=\"opacity\" to=\"0.9\" dur=\"35s\"/></ellipse>\n</svg>",
+      "clue_char_span": [
+        1480,
+        1613
+      ],
+      "question": "node11的图形标签、填充颜色、透明度动画周期分别是什么？",
+      "target": "ellipse，#19a6c2，23秒。",
+      "keywords": [
+        "ellipse",
+        "#19a6c2",
+        "23"
+      ],
+      "entries": 24,
+      "document_tokens": 1402
+    },
+    "input_tokens": 32804,
+    "document_tokens": 32768,
+    "question_tokens": 36,
+    "core_position": 5931,
+    "prompt_sha256": "8252a19ddad6284f316bdeef2bf00a2fab44460885f864145c4ba2d448ab8d78"
+  },
+  "answer": "图形标签：ellipse；填充颜色：#19a6c2；透明度动画周期：23s",
+  "output_ids": [
+    109482,
+    101659,
+    4960,
+    65709,
+    24178,
+    111049,
+    101617,
+    4960,
+    2,
+    16,
+    24,
+    64,
+    21,
+    66,
+    17,
+    24178,
+    120986,
+    104004,
+    101733,
+    4960,
+    17,
+    18,
+    82,
+    248046
+  ],
+  "matches": [
+    true,
+    true,
+    true
+  ],
+  "correct": 3,
+  "cached_document_tokens": 32768,
+  "first_answer_token": 109482,
+  "first_answer_logprobs": "LP -1.379314 109482:-1.379314 3394:-1.403878 27:-1.959203 126212:-2.503476 101659:-2.885183 65709:-3.095674 134509:-3.758077 101971:-3.859485 119670:-3.928499 16:-4.454641 97149:-5.044418 97632:-5.296517 2758:-5.403773 12:-5.457621 105128:-5.642604 25033:-5.754746 63:-5.956163 96958:-6.243689 71093:-6.264101 78763:-6.295633",
+  "document_done": "DONE 0 32769 18758.7 0.0 length 0 0 0 0 0 0 0 0.0 32769 0 chunk=4096 experts_streamed=54712",
+  "answer_done": "DONE 24 32804 238.1 457.1 stop 0 0 32768 10088 11520 1432 0 0.0 36 0 chunk=35 experts_streamed=177",
+  "decode_ms": 457.1,
+  "decode_tps": 52.50492233646904,
+  "prefill_seconds": 18.997033399972786,
+  "prefill_tps": 1726.7959322557697,
+  "returncode": 0,
+  "finished_at": "2026-12-05T03:30:37.739796+00:00"
+}

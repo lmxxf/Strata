@@ -4652,7 +4652,7 @@ bool Verifier::commit(int n_keep, std::string& err) {
             auto& st=ss_->qsa_states[ss_->qsa_ord0+j];
             if(!st.kv_svd)continue;
             st.svd.tail_rows=int(last_pos0_+n_keep-st.svd.tail_start);
-            if(st.svd.tail_rows==4096 && !strata::kernels::svd_seal(st.svd,cs_,err))return false;
+            if(st.svd.tail_rows==strata::kernels::kSvdChunk && !strata::kernels::svd_seal(st.svd,cs_,err))return false;
         }
     }
 #endif

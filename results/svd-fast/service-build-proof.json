@@ -1,0 +1,7 @@
+{
+  "engine_sha256": "99b937c599a4028c060c4bf20eac27693bef642b1ad023376dd2faf1d8ad1e37",
+  "backend": "cuda",
+  "segment": 4096,
+  "engine_override": false,
+  "root_entry": "run-1m-16g.bat"
+}

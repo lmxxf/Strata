@@ -14,6 +14,9 @@
 #define hipSuccess cudaSuccess
 #define hipGetErrorString cudaGetErrorString
 #define hipMalloc cudaMalloc
+#define hipHostMalloc cudaHostAlloc
+#define hipHostMallocDefault cudaHostAllocDefault
+#define hipHostFree cudaFreeHost
 #define hipFree cudaFree
 #define hipMemset cudaMemset
 #define hipMemsetAsync cudaMemsetAsync
@@ -23,7 +26,11 @@
 #define hipMemcpyHostToDevice cudaMemcpyHostToDevice
 #define hipMemcpyDeviceToDevice cudaMemcpyDeviceToDevice
 #define hipStream_t cudaStream_t
+#define hipStreamCaptureStatus cudaStreamCaptureStatus
+#define hipStreamCaptureStatusNone cudaStreamCaptureStatusNone
+#define hipStreamIsCapturing cudaStreamIsCapturing
 #define hipStreamSynchronize cudaStreamSynchronize
+#define hipDeviceSynchronize cudaDeviceSynchronize
 #define hipGetLastError cudaGetLastError
 #define hipStreamCreate cudaStreamCreate
 #define hipStreamDestroy cudaStreamDestroy

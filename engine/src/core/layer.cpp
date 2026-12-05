@@ -838,8 +838,8 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
             std::fprintf(stderr, "%s\n", error.c_str()); return 0;
         }
         st.kv_svd = true;
-        std::fprintf(stderr, "strata SVD: rank=%d segments=%d main_capacity_bytes=%llu tail_bytes=%d\n",
-            st.svd.rank, st.svd.segments, (unsigned long long)(st.svd.segments * strata::kernels::svd_segment_bytes(st.svd.rank)), 4096*512*4);
+        std::fprintf(stderr, "strata SVD: rank=%d segments=%d main_capacity_bytes=%llu tail_bytes=%d segment_tokens=%d coordinate_rows=%lld\n",
+            st.svd.rank, st.svd.segments, (unsigned long long)strata::kernels::svd_capacity_bytes(st.svd), strata::kernels::kSvdChunk*512*4, strata::kernels::kSvdChunk, (long long)st.svd.coordinate_rows);
     } else
 #endif
     if (g_kv_elastic && p.mode == 0) {

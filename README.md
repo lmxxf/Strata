@@ -1,5 +1,33 @@
 # 16GB 显存 + 48GB 内存，一键运行 1M 上下文
 
+<!-- SVD_FAST_RESULTS_BEGIN -->
+## 最新优化实测（2026-12-05）
+
+**两个速度目标未全部达成。** RTX 5090 的 4K 分段 SVD 1M 首读为 13.30 分钟，
+紧接着测的原版 INT8 为 13.30 分钟，预填充基本持平；
+末尾完整 4,096 词块为 3.630 秒，仍未达到 <3 秒。
+SVD 解码为 27.43 tok/s，对照为 21.65 tok/s。
+
+| 主机 / KV | 1M 八针 | 预填充 min | 解码 tok/s | 专家槽 | 系统 RAM 采样峰值 GiB |
+|---|---:|---:|---:|---:|---:|
+| RTX 5090 / SVD 4K 段 | 8/8 | 13.30 | 27.43 | 14,669 | 35.11 |
+| RTX 5090 / 原版 INT8 | 8/8 | 13.30 | 21.65 | 8,821 | 41.92 |
+| RX 9070 XT / SVD 4K 段 | 8/8 | 33.76 | 18.64 | 2,391 | 37.44 |
+
+AMD 相对早期 168.37 分钟的 1M 记录约快 4.99×，但 Windows 预算与桌面显存占用也有变化，
+不能把全部倍率归因于 kernel。CUDA 短卷：4,096 文档词元 9/10；32,768 文档词元 8/10，未通过项原样保留。
+
+8K/16K 压缩段变体固定 rank143、预填充4096并严格封存，在本次1M卷分别仅得 **5/8、0/8**，
+未采用为默认，也不推荐用它们的耗时宣称胜利。正常入口仍是4K分段；当前根级入口已实测
+**HTTP 200 / SERVICE_OK**，服务使用的可执行文件哈希与冻结版模型测试一致。
+
+代码改动包括持久化句柄/工作区、CUDA十二层联合封存、矩阵单元注意力及近零谱值的数值稳定修复。
+数值门禁与模型质量分开验收；历史压缩因子、精确尾部、工作区和专家缓存也分开记账。
+
+[完整实测报告与失败案例](results/svd-fast/REPORT.md) · [复现脚本](experiments/svd-fast/README.md) · [最终核验](results/svd-fast/final-validation.json)
+<!-- SVD_FAST_RESULTS_END -->
+
+
 **已在原生 Windows 11、RX 9070 XT 16GB、48GB RAM 上完成 Qwen3.8-Flash-Next Q2_0
 的 1,048,576 词元端到端盲压问答：YaRN 4× 八位置精确召回 8/8。**
 
@@ -27,7 +55,7 @@ Windows 自动选择 CUDA/HIP，也可传 `--backend cuda` 或 `--backend hip`�
 默认配置为双头联合 SVD、INT8 坐标与基底、16% 满块预算（r=143）、尺度重分配和 YaRN 4×。
 这是单用户文本预设：MTP 文件自动准备，但当前不启用推测解码或持久 KV 会话快照。
 
-## Windows RTX 5090 同卷实测（2026-12-05）
+## 首次 CUDA 移植结果（历史记录）
 
 客厅主机：Core Ultra 9 285H、RTX 5090 32GB、64GB RAM，实测 PCIe 4.0 ×4、H2D 6.9 GB/s。
 CUDA 13.0.2 / cuBLAS / cuSOLVER 与 HIP 共用 SVD 实现；16%、r=143、YaRN 4×，严格提问前 SEAL。
@@ -51,7 +79,7 @@ Native 短卷：4,096 文档词元事实 10/10，逐字 2/2；32,768 文档词�
 [复现脚本](experiments/cuda5090/README.md)。CUDA 数值门禁最大误差 8.98e-7，HIP 回归 8.21e-7，
 均相对压缩后因子的 CPU oracle；不代表有损压缩等同原始 KV。根级入口已实际 HTTP 200 / SERVICE_OK。
 
-## RX 9070 XT 真机长文结果
+## 早期 HIP 原型结果（历史记录）
 
 主机：Core Ultra 7 270K Plus + 48 GiB RAM + RX 9070 XT；Q2_0 两分片共 66.4 GB。
 基于 Strata engine 0.1.72，ROCm 10.2.0a20260930。桌面应用保留运行。
@@ -66,7 +94,7 @@ Native 短卷：4,096 文档词元事实 10/10，逐字 2/2；32,768 文档词�
 | 1M / yarn | 8/8 | 168.37 | 103.80 | 15.33 | 9.45 | 44.41 | 2.10 (1629) |
 | 1M / native | 2/8 | 152.12 | 114.89 | 19.90 | 11.22 | 43.15 | 2.55 (1983) |
 
-**1M 预填充实际需要约 168 分钟，不是秒读。** GPU/系统 RAM 峰值为 Windows 周期采样值，
+**这一历史原型的 1M 预填充需要约 168 分钟。** GPU/系统 RAM 峰值为 Windows 周期采样值，
 不是分配器的毫秒级高水位。专家槽位随 Windows 可用预算变化，因此速度差不能单独归因于 RoPE。
 Native 1M 在 192 个新词元的统一输出预算耗尽时停止，出现错配和缺项；
 [逐目标对照](results/svd-int8/1m-pairs.csv)与完整原始输出均保留。
@@ -75,7 +103,7 @@ Native 1M 在 192 个新词元的统一输出预算耗尽时停止，出现错�
 封存，含最后不满块的部分；随后核验完整文档前缀被复用。容量设为 1,049,088，留出生成余量。
 这是固定种子、八位置校验码测试，原始输入哈希、答案和耗时见[验收 JSON](results/svd-int8/acceptance.json)。
 
-## 显存与质量账本
+## 早期实现的显存与质量账本（历史）
 
 1M 测试的主 SVD KV 池实际分配 payload 为 **3.83 GiB**（含基底与 FP16 行 scale），
 精确尾部另占 **96 MiB**。未压缩的 FP32 Indexer 约 **1.50 GiB**，共享 RoPE 表约
@@ -114,15 +142,14 @@ Native 1M 在 192 个新词元的统一输出预算耗尽时停止，出现错�
 
 ## English summary
 
-Native Windows RX 9070 XT, 48 GiB system RAM, Qwen3.8-Flash-Next Q2_0:
-**1,048,576-token blind retrieval completed, YaRN 8/8; Native 2/8.**
-Run the root `run-1m-16g.bat` (Windows) or `./run-1m-16g.sh` (x86_64 Linux).
-The launcher auto-selects CUDA/HIP on Windows (HIP on Linux), resumes verified downloads, prepares the
-pack and MTP assets, and starts a localhost OpenAI-compatible service. Windows was
-hardware-tested; Linux AMD execution was not tested in this campaign.
-The 1M YaRN prefill took 168.37 minutes. This preset is text-only and serial, with
-no MTP proposals or persisted KV snapshots. Lossy-cache quality differences are
-reported rather than hidden. See the linked raw results and development history.
+The frozen Windows 4K-segment SVD implementation keeps 1M retrieval at 8/8 on RTX5090
+and 8/8 on RX9070 XT. RTX5090 prefill is essentially tied with stock INT8
+(13.30 vs 13.30 minutes); the last full block is 3.630s,
+so the requested speed thresholds were not fully met. Decode is faster in the paired run.
+The authorized 8K/16K segment variants failed retrieval quality and remain experimental.
+The root Windows launcher passed HTTP200 / SERVICE_OK without an engine override.
+See the audited report for memory scopes, environmental differences, failed cases and raw outputs.
+Linux full-model service execution was not validated in this campaign.
 
 ---
 
