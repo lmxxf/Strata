@@ -1,3 +1,12 @@
+#if defined(_WIN32) && !defined(__HIPCC__)
+#define STRATA_FLASH_WIN
+#include <chrono>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <intrin.h>
+#include "flash_io.hpp"
+#endif
 // Shared opt-in implementation. The indexer is deliberately outside this module.
 #include "strata/kernels/kv_svd.hpp"
 #include "strata/kernels/qsa.hpp"
@@ -10,6 +19,7 @@
 #include <cstdio>
 
 namespace strata::kernels {
+#include "flash_kv.inc"
 static double configured_budget=0;
 static bool balance_coordinates=false;
 void svd_set_balance(bool enabled){balance_coordinates=enabled;}
@@ -134,6 +144,17 @@ bool svd_cache_init(SvdCache& c,int64_t cells,double fraction,std::string& err) 
     }
     if(c.rank==143&&!init_prompt_workspace(c.segments,err))return false;
     size_t ar=size_t(c.coordinate_rows), br=size_t(c.segments)*c.rank;
+#ifdef STRATA_FLASH_WIN
+    if(!svd_disk.empty()){
+        if(S!=4096 || c.rank!=143 || svd_pool_mib*256<c.segments*342){
+            err="FlashKV: require S=4096 r=143 and enough pool for one layer";return false;
+        }
+        if(!flash::cache)flash::cache=new flash::Cache(c.segments);
+        auto& f=*flash::cache;
+        if(f.users>=12 || c.segments*342!=f.stride){err="FlashKV needs equal single-session caches";return false;}
+        c.disk_layer=f.users++; ar=S;
+    }
+#endif
     bool ok=alloc(c.ak,ar*c.rank,err)&&alloc(c.av,ar*c.rank,err)&&
         alloc(c.bk,br*D,err)&&alloc(c.bv,br*D,err)&&
         alloc(c.sak,ar,err)&&alloc(c.sav,ar,err)&&
@@ -150,6 +171,9 @@ bool svd_cache_init(SvdCache& c,int64_t cells,double fraction,std::string& err) 
     return ok;
 }
 void svd_cache_free(SvdCache& c) {
+#ifdef STRATA_FLASH_WIN
+    if(c.disk_layer>=0 && !--flash::cache->users){delete flash::cache;flash::cache=nullptr;}
+#endif
     for(void* p:{(void*)c.ak,(void*)c.av,(void*)c.bk,(void*)c.bv,(void*)c.sak,(void*)c.sav,(void*)c.sbk,(void*)c.sbv,(void*)c.tail_k,(void*)c.tail_v,(void*)c.sealed_device,(void*)c.starts})
         if(p) hipFree(p);
     if(c.attention_scratch && --cache_users==0){(void)hipFree(shared_attention_scratch);shared_attention_scratch=nullptr;shared_attention_size=0;free_seal_workspace();free_prompt_workspace();
@@ -159,7 +183,11 @@ free_batch_seal_workspace();
 }
     c=SvdCache{};
 }
-void svd_cache_reset(SvdCache& c) {c.sealed=0;c.tail_rows=0;c.tail_start=0;if(c.starts)(void)hipMemset(c.starts,0,(c.segments+2)*sizeof(int));if(c.sealed_device)(void)hipMemset(c.sealed_device,0,sizeof(int));}
+void svd_cache_reset(SvdCache& c) {
+#ifdef STRATA_FLASH_WIN
+    if(c.disk_layer>=0){auto& f=*flash::cache; f.wait();f.pred.clear();}
+#endif
+    c.sealed=0;c.tail_rows=0;c.tail_start=0;if(c.starts)(void)hipMemset(c.starts,0,(c.segments+2)*sizeof(int));if(c.sealed_device)(void)hipMemset(c.sealed_device,0,sizeof(int));}
 __global__ void append_step_kernel(const float* k,const float* v,__half* tk,__half* tv,const int32_t* steps,const int* starts,const int* sealed){
     int d=blockIdx.x*blockDim.x+threadIdx.x;
     int offset=(steps[kStepPos]-starts[*sealed])*D;
@@ -204,13 +232,16 @@ bool svd_seal(SvdCache& c,void* stream,std::string& err) {
         float_to_half<<<(c.rank*D+255)/256,256,0,cs>>>(w.b,w.bh,c.rank*D);
         if(!half_gemm(w.blas,true,c.rank,S,D,w.bh,D,x,D,w.a,c.rank)){err="SVD: half projection failed";return false;}
         if(balance_coordinates)balance_factors<<<(S*c.rank+255)/256,256,0,cs>>>(w.a,w.b,w.eval,c.rank,D);
-        size_t ar=coordinate_base(c.sealed,c.tail_start),br=size_t(c.sealed)*c.rank;
+        size_t ar=c.disk_layer>=0?0:coordinate_base(c.sealed,c.tail_start),br=size_t(c.sealed)*c.rank;
         int stored_rows=int(std::min<int64_t>(S,c.coordinate_rows-int64_t(ar)));
         quant_rows<<<stored_rows,256,0,cs>>>(w.a,(side?c.av:c.ak)+ar*c.rank,(__half*)(side?c.sav:c.sak)+ar,stored_rows,c.rank);
         quant_rows<<<c.rank,256,0,cs>>>(w.b,(side?c.bv:c.bk)+br*D,(__half*)(side?c.sbv:c.sbk)+br,c.rank,D);
     }
     // Stream-ordered convergence validation avoids a per-layer host round trip.
     // Workspace reuse on this same serial stream cannot race this publication.
+#ifdef STRATA_FLASH_WIN
+    if(c.disk_layer>=0)flash::cache->seal(c,cs);
+#endif
     c.tail_start+=rows;++c.sealed;c.tail_rows=0;
     publish_seal<<<1,1,0,cs>>>(c.starts,c.sealed_device,c.sealed,c.tail_start,w.info);
     bool ok=checked(hipGetLastError(),err);
@@ -260,7 +291,7 @@ __global__ void segment_attention(SvdCache c,const float* q,const int32_t* ids,
         size_t coord=coordinate_base(seg,start)+local;
         float score=0;
         if(tail){for(int d=0;d<HD;++d)score+=query[d]*__half2float(((__half*)c.tail_k)[local*D+group*HD+d]);}
-        else {for(int r=0;r<c.rank;++r)score+=latent_q[r]*float(c.ak[coord*c.rank+r]);score*=__half2float(((__half*)c.sak)[coord]);}
+        else {for(int r=0;r<c.rank;++r)score+=latent_q[r]*float(c.ak[resident_row(c,coord)*c.rank+r]);score*=__half2float(((__half*)c.sak)[resident_row(c,coord)]);}
         score*=.0625f; // 1/sqrt(256), never 1/sqrt(rank).
         prob[j-lo]=score;maximum=fmaxf(maximum,score);
     }
@@ -272,7 +303,7 @@ __global__ void segment_attention(SvdCache c,const float* q,const int32_t* ids,
     for(int d=128;d;d/=2){if(t<d)red[t]+=red[t+d];__syncthreads();}
     if(t==0){result[HD]=maximum;result[HD+1]=red[0];}
     if(!tail){
-        if(t<c.rank){float value=0;for(int j=lo;j<hi;++j){size_t coord=coordinate_base(seg,start)+selected[j]-start;value+=prob[j-lo]*float(c.av[coord*c.rank+t])*__half2float(((__half*)c.sav)[coord]);}latent_v[t]=value;}
+        if(t<c.rank){float value=0;for(int j=lo;j<hi;++j){size_t coord=coordinate_base(seg,start)+selected[j]-start;value+=prob[j-lo]*float(c.av[resident_row(c,coord)*c.rank+t])*__half2float(((__half*)c.sav)[resident_row(c,coord)]);}latent_v[t]=value;}
         __syncthreads();
         float value=0;
         for(int r=0;r<c.rank;++r)value+=latent_v[r]*float(c.bv[(size_t(seg)*c.rank+r)*D+group*HD+t])*__half2float(((__half*)c.sbv)[seg*c.rank+r]);
@@ -295,11 +326,23 @@ __global__ void merge_segments(const float* partial,float* out,int segments,cons
     out[(size_t(row)*H+head)*HD+t]=mass>0?value/mass:0;
 }
 }
-bool svd_attend(const SvdCache& c,const float* q,const int32_t* ids,const int32_t* steps,
+bool svd_attend(const SvdCache& source,const float* q,const int32_t* ids,const int32_t* steps,
                 int cap,int queries,float* out,void* stream,std::string& err) {
+    auto c=source;
+
     if(cap>4096||c.rank>256||queries<1){err="SVD: unsupported attention shape";return false;}
     hipStreamCaptureStatus capture_status;
     if(!checked(hipStreamIsCapturing((hipStream_t)stream,&capture_status),err))return false;
+#ifdef STRATA_FLASH_WIN
+    if(c.disk_layer>=0){
+        if(capture_status!=hipStreamCaptureStatusNone){
+            if(!svd_piecewise||queries!=1){err="FlashKV: invalid capture";return false;}
+            flash::cache->upload(c);
+        }else if(flash::cache->loan){
+            flash::cache->full_prompt(c,ids,steps,cap,queries,(cudaStream_t)stream);
+        }else flash::cache->resolve(c,ids,steps,cap,queries,(cudaStream_t)stream);
+    }
+#endif
     bool auto_plan=std::getenv("STRATA_SVD_AUTO")!=nullptr;
     bool plan_stats=std::getenv("STRATA_SVD_PLAN_STATS")!=nullptr;
     bool sample_request=auto_plan||(plan_stats&&(c.sealed%64==63||c.sealed==16));

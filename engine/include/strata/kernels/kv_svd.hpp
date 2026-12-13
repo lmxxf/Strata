@@ -5,7 +5,15 @@
 namespace strata::kernels {
 // One immutable basis per 4096-token segment. Rows are token-major, jointly over
 // two KV heads. All scales are FP16, including the basis-row scales.
+inline bool svd_eager=false;
+inline bool svd_piecewise=false;
+inline std::string svd_disk;
+inline int svd_pool_mib=256;
+inline bool svd_predict=false;
+inline std::string svd_lens;
 struct SvdCache {
+    int disk_layer=-1;
+    const int* sector_map=nullptr;
     int rank = 0;
     int segments = 0;
     int64_t coordinate_rows = 0;
@@ -40,6 +48,19 @@ inline uint64_t svd_capacity_bytes(const SvdCache& c) {
     const uint64_t rows=c.coordinate_rows,bases=uint64_t(c.segments)*c.rank;
     return 2*(rows*c.rank+bases*kSvdWidth+2*(rows+bases));
 }
+#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+void svd_disk_report();
+void svd_flush_writes();
+void svd_borrow_coordinates(void* base,const SvdCache& layout);
+void svd_return_coordinates();
+const uint16_t* svd_lens_weights(int target,int distance);
+void svd_lens_arm(const SvdCache&);
+void svd_lens_publish(const SvdCache&,const int*,const int*,void*);
+void svd_mark_mask(const SvdCache&,const int*,const int*,void*);
+void svd_resolve_mask(const SvdCache&,void*);
+const int* svd_previous_step(const int*,void*);
+void svd_predict_read(const SvdCache&,const int*,const int*,void*);
+#endif
 // Separate allocation permits a bounded exact tail without a full-width history.
 bool svd_cache_init(SvdCache& cache, int64_t cells, double fraction, std::string& error);
 void svd_cache_free(SvdCache& cache);

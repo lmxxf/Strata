@@ -16,7 +16,7 @@ __global__ void batch_latent_attention(SvdCache c,const __half* projected,const 
     if(t<16){sm.peak[t]=-INFINITY;sm.mass[t]=0;}
     __syncthreads();
     for(int first=lo;first<hi;first+=16){int m=min(16,hi-first);
-        for(int i=t;i<16*PR;i+=128){int row=i/PR,r=i%PR;float value=0;if(row<m&&r<c.rank){size_t cr=coordinate_base(seg,start)+selected[first+row]-start;value=float(c.ak[cr*c.rank+r])*__half2float(((__half*)c.sak)[cr]);}sm.coord[row][r]=__float2half(value);}
+        for(int i=t;i<16*PR;i+=128){int row=i/PR,r=i%PR;float value=0;if(row<m&&r<c.rank){size_t cr=coordinate_base(seg,start)+selected[first+row]-start;value=float(c.ak[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sak)[resident_row(c,cr)]);}sm.coord[row][r]=__float2half(value);}
         __syncthreads();
         if(warp==0){SvdMmaTile acc;acc.clear();for(int r0=0;r0<PR;r0+=16){for(int i=lane;i<256;i+=32)sm.b[i]=sm.coord[i%16][r0+i/16];
 #ifdef __HIPCC__
@@ -30,7 +30,7 @@ __global__ void batch_latent_attention(SvdCache c,const __half* projected,const 
         if(t<16){float peak=sm.peak[t];for(int j=0;j<m;++j)peak=fmaxf(peak,sm.score[t*16+j]*.0625f);float alpha=sm.mass[t]>0?expf(sm.peak[t]-peak):0.f,mass=sm.mass[t]*alpha;
             for(int j=0;j<16;++j){float p=j<m?expf(sm.score[t*16+j]*.0625f-peak):0.f;sm.p[t][j]=__float2half(p);mass+=p;}sm.peak[t]=peak;sm.mass[t]=mass;sm.alpha[t]=alpha;}
         __syncthreads();
-        for(int i=t;i<16*PR;i+=128){int row=i/PR,r=i%PR;sm.pv[row][r]*=sm.alpha[row];float value=0;if(row<m&&r<c.rank){size_t cr=coordinate_base(seg,start)+selected[first+row]-start;value=float(c.av[cr*c.rank+r])*__half2float(((__half*)c.sav)[cr]);}sm.coord[row][r]=__float2half(value);}
+        for(int i=t;i<16*PR;i+=128){int row=i/PR,r=i%PR;sm.pv[row][r]*=sm.alpha[row];float value=0;if(row<m&&r<c.rank){size_t cr=coordinate_base(seg,start)+selected[first+row]-start;value=float(c.av[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sav)[resident_row(c,cr)]);}sm.coord[row][r]=__float2half(value);}
         __syncthreads();
         for(int r0=warp*16;r0<PR;r0+=64){SvdMmaTile acc;acc.load(&sm.pv[0][r0],152);acc.madd(&sm.p[0][0],24,&sm.coord[0][r0],152);acc.store(&sm.pv[0][r0],152);}
         __syncthreads();

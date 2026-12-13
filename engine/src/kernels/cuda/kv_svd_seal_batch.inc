@@ -45,11 +45,14 @@ bool svd_seal_many(SvdCache* const* caches,int count,void* stream,std::string& e
             float_to_half<<<(c.rank*D+255)/256,256,0,cs>>>(s.b,s.bh,c.rank*D);
             if(!half_gemm(s.blas,true,c.rank,S,D,s.bh,D,x,D,s.a,c.rank)){err="SVD: batch coordinate projection failed";return false;}
             if(balance_coordinates)balance_factors<<<(S*c.rank+255)/256,256,0,cs>>>(s.a,s.b,eval,c.rank,D);
-            size_t ar=coordinate_base(c.sealed,c.tail_start),br=size_t(c.sealed)*c.rank;
+            size_t ar=c.disk_layer>=0?0:coordinate_base(c.sealed,c.tail_start),br=size_t(c.sealed)*c.rank;
             int stored_rows=int(std::min<int64_t>(S,c.coordinate_rows-int64_t(ar)));
             quant_rows<<<stored_rows,256,0,cs>>>(s.a,(side?c.av:c.ak)+ar*c.rank,(__half*)(side?c.sav:c.sak)+ar,stored_rows,c.rank);
             quant_rows<<<c.rank,256,0,cs>>>(s.b,(side?c.bv:c.bk)+br*D,(__half*)(side?c.sbv:c.sbk)+br,c.rank,D);
         }
+#ifdef STRATA_FLASH_WIN
+        if(c.disk_layer>=0)flash::cache->seal(c,cs);
+#endif
         c.tail_start+=c.tail_rows;++c.sealed;c.tail_rows=0;
         publish_seal<<<1,1,0,cs>>>(c.starts,c.sealed_device,c.sealed,c.tail_start,w.info+i*2);
     }

@@ -61,7 +61,7 @@ __device__ __forceinline__ void sparse_one_pair(SvdCache c,const float* q,const 
             int n=min(16,hi-first);
             for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;
                 if(row<n){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;
-                    v=tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[cr*c.rank+r])*__half2float(((__half*)c.sak)[cr]):0.f);
+                    v=tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sak)[resident_row(c,cr)]):0.f);
                 }sm.coord[row][r]=__float2half(v);
             }
             __syncthreads();
@@ -88,7 +88,7 @@ __device__ __forceinline__ void sparse_one_pair(SvdCache c,const float* q,const 
             __syncthreads();
             for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;sm.pv[row][r]*=sm.alpha[row];float v=0;
                 if(row<n){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;
-                    v=tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[cr*c.rank+r])*__half2float(((__half*)c.sav)[cr]):0.f);
+                    v=tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sav)[resident_row(c,cr)]):0.f);
                 }sm.coord[row][r]=__float2half(v);
             }
             __syncthreads();
@@ -174,7 +174,7 @@ __device__ __forceinline__ void sparse_one_tail(SvdCache c,const float* q,const 
             int n=min(16,hi-first);
             for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;
                 if(row<n){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;
-                    v=tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[cr*c.rank+r])*__half2float(((__half*)c.sak)[cr]):0.f);
+                    v=tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sak)[resident_row(c,cr)]):0.f);
                 }sm.coord[row][r]=__float2half(v);
             }
             __syncthreads();
@@ -201,7 +201,7 @@ __device__ __forceinline__ void sparse_one_tail(SvdCache c,const float* q,const 
             __syncthreads();
             for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;sm.pv[row][r]*=sm.alpha[row];float v=0;
                 if(row<n){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;
-                    v=tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[cr*c.rank+r])*__half2float(((__half*)c.sav)[cr]):0.f);
+                    v=tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sav)[resident_row(c,cr)]):0.f);
                 }sm.coord[row][r]=__float2half(v);
             }
             __syncthreads();

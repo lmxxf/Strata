@@ -796,6 +796,10 @@ struct Options {
     /// `none` and `1` are explicit values (the opt-outs), the absent flag is not.
     double kv_svd_budget = 0.1875;
     bool kv_svd_balance = false;
+    std::string lens_path;
+    bool svd_swap=false;
+    std::string ssd_dir;
+    int ssd_mib=256, ssd_predict=0;
     std::string rope_scaling;           ///< --rope-scaling none|linear|yarn (llama.cpp's names); empty = the flag is absent
     double rope_scale = 0;              ///< --rope-scale F: the extension factor; 0 = the flag is absent (the model file's, else 1 = off)
     double rope_freq_base = 0;          ///< --rope-freq-base N: 0 = the model's (1e7)
@@ -1234,6 +1238,10 @@ void usage() {
                  "  --ple-sync-submit    A/B arm: submit table reads on the token thread (default: an I/O thread)\n"
                  "  --kv fp16|int8       KV storage (plan v0.3 P7): int8 codes + fp16 scale per 64 values, half the\n"
                  "                       VRAM; default fp16 until gate G-C accepts int8\n"
+                 "  --kv-svd-lens FILE   BF16 near-layer predictor with piecewise SSD swap\n"
+                 "  --kv-svd-swap        borrow GPU expert slots for resident prompt coordinates (requires SSD)\n"
+                 "  --kv-svd-ssd DIR     Windows CUDA unbuffered SVD storage; piecewise native verifier\n"
+                 "  --kv-svd-ssd-mib N   shared sector pool (256); --kv-svd-ssd-prefetch 0|1 (0)\n"
                  "  --kv svd-int8        opt-in CUDA/HIP joint-head SVD; --kv-svd-budget 0.0625..0.25 (default 0.1875)\n"
                  "  --kv q4_0            4-bit K/V after a Hadamard rotation (PR #21): half of int8's memory,\n"
                  "                       slightly lower precision (see bench/results/2026-09-27-kv-q4)\n"
@@ -4028,6 +4036,11 @@ int main(int argc, char** argv) {
         else if (a == "--ple-delay-us") o.ple_delay_us = std::atof(next("--ple-delay-us"));
         else if (a == "--ple-sync-submit") o.ple_sync_submit = true;
         else if (a == "--kv") o.kv = next("--kv");
+        else if (a == "--kv-svd-lens") o.lens_path=next("--kv-svd-lens");
+        else if (a == "--kv-svd-swap") o.svd_swap=true;
+        else if (a == "--kv-svd-ssd") o.ssd_dir=next("--kv-svd-ssd");
+        else if (a == "--kv-svd-ssd-mib") o.ssd_mib=std::atoi(next("--kv-svd-ssd-mib"));
+        else if (a == "--kv-svd-ssd-prefetch") o.ssd_predict=std::atoi(next("--kv-svd-ssd-prefetch"));
         else if (a == "--kv-svd-balance") o.kv_svd_balance = true;
         else if (a == "--kv-svd-budget") o.kv_svd_budget = std::atof(next("--kv-svd-budget"));
         else if (a == "--kv-resident") o.kv_resident = std::atoll(next("--kv-resident"));
@@ -5147,8 +5160,32 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "strata generate: --kv must be fp16, int8, q4_0 or k8v4\n");
         return 2;
     }
+    if(!o.lens_path.empty() && !o.svd_swap){std::fprintf(stderr,"J-lens requires --kv-svd-swap\n");return 2;}
+    if(o.svd_swap && (o.ssd_dir.empty() || o.ssd_predict || o.no_capture || o.adapt_every>0 || o.prefill_head_alias)){
+        std::fprintf(stderr,"FlashKV swap requires piecewise SSD, --adapt-every 0, no head alias or prediction\n");return 2;
+    }
+    if ((!o.ssd_dir.empty() && o.kv!="svd-int8") || (o.ssd_predict && o.ssd_dir.empty())) {
+        std::fprintf(stderr,"SSD needs --kv svd-int8 and --kv-svd-ssd DIR\n"); return 2;
+    }
     if(o.kv == "svd-int8") {
 #if defined(STRATA_HAVE_SVD_INT8)
+        if(!o.ssd_dir.empty() || o.no_capture) {
+#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+            using namespace strata::kernels;
+            if(o.native_preset.empty() || !o.serve || o.ssd_mib<1 || o.ssd_mib>4096 ||
+               o.ssd_predict<0 || o.ssd_predict>1 || svd_rank(o.kv_svd_budget)!=143 || kSvdChunk!=4096) {
+                std::fprintf(stderr,"Eager SVD needs native serve, rank 143, S=4096, valid pool and prediction\n");return 2;
+            }
+            svd_lens=o.lens_path;
+            svd_piecewise=!o.ssd_dir.empty() && !o.no_capture && !o.ssd_predict;
+            svd_eager=!svd_piecewise; svd_disk=o.ssd_dir;svd_pool_mib=o.ssd_mib;svd_predict=o.ssd_predict;
+            // Keep native verifier + CPU experts. Legacy session_token omits experts.
+            o.no_capture=false;
+            std::fprintf(stderr,"SVD verifier: graph=%s, SSD=%d, predict=%d\n",svd_piecewise?"piecewise":"off",!svd_disk.empty(),int(svd_predict));
+#else
+            std::fprintf(stderr,"Eager SVD requires Windows CUDA\n"); return 2;
+#endif
+        }
         if(!std::isfinite(o.kv_svd_budget) || o.kv_svd_budget<0.0625 || o.kv_svd_budget>0.25 ||
            o.kv_resident || o.kv_grow || o.spec > 2 || !o.mtp.empty() || o.batch || o.no_capture || multi_gpu) {
             std::fprintf(stderr,"SVD INT8: budget must be [0.0625,0.25]; streaming, elastic KV, speculation, batching, multi-GPU and no-capture unsupported\n");return 2;
@@ -12595,6 +12632,12 @@ int main(int argc, char** argv) {
         // (decided above, before the lend regions were sized: a no-op here unless the resident RAM mode skipped it)
         decide_split_ring();
         std::vector<PfPart> pf_parts;
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+        // The ordinary scratch loan is the suffix. This separate adjacent
+        // range is returned before the next request, including split GEN 0.
+        std::vector<std::pair<int32_t,int32_t>> coordinate_loan;
+        int32_t coordinate_end=-1;
+#endif
         int64_t pf_plan_chunk = 0;   // #2824: the host-aware plan's chunk for prompts longer than o.prefill_chunk (0: none)
 #if defined(STRATA_PREFILL_FUSED) && !defined(STRATA_PREFILL_MMQ)
         int64_t pf_fit_tail = -1;     // the tail the auto scan counts (fit_out_rule.hpp): -1 today's floor - 1, 0 after a tail-0 scan
@@ -18618,6 +18661,9 @@ int main(int argc, char** argv) {
                 for(int64_t j=0;j<ss.qsa_alloc;++j){auto& cache=ss.qsa_states[ss.qsa_ord0+j].svd;if(cache.tail_rows>0)pending.push_back(&cache);}
                 ok=strata::kernels::svd_seal_many(pending.data(),(int)pending.size(),nullptr,seal_error);
                 if(ok&&cudaDeviceSynchronize()!=cudaSuccess){ok=false;seal_error="SEAL GPU convergence/completion failed";}
+#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+                if(ok && o.svd_swap)strata::kernels::svd_flush_writes();
+#endif
                 if(!ok){std::printf("ERR %s\n",seal_error.c_str());std::fflush(stdout);return 1;}
                 std::printf("SEALED %d\n",ss.qsa_states[ss.qsa_primary()].svd.tail_start);std::fflush(stdout);continue;
             }
@@ -20735,6 +20781,16 @@ int main(int argc, char** argv) {
             static const bool refill_serial = std::getenv("STRATA_REFILL_SERIAL") != nullptr;
             auto refill = [&](std::string& e) -> bool {
                 const auto t_rf = Clock::now();
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+                size_t swap_slots=0;
+                if(!coordinate_loan.empty()){
+                    swap_slots=coordinate_loan.size();
+                    strata::kernels::svd_return_coordinates();
+                    auto& lent=pf_parts.front().lent;
+                    lent.insert(lent.end(),coordinate_loan.begin(),coordinate_loan.end());
+                    coordinate_loan.clear();coordinate_end=-1;
+                }
+#endif
                 int64_t n_lent = 0, n_parts = 0;
                 for (PfPart& p : pf_parts)
                     if (!p.lent.empty()) { n_lent += (int64_t) p.lent.size(); ++n_parts; }
@@ -20747,7 +20803,15 @@ int main(int argc, char** argv) {
                     for (PfPart& p : pf_parts)
                         if (!p.lent.empty() && !refill_one(p, e)) return false;
                 }
-                if (n_parts > 0) res_upload();
+                if(n_parts>0 && res_upload()!=cudaSuccess){e="expert residency publication failed";return false;}
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+                if(swap_slots){
+                    if(cudaDeviceSynchronize()!=cudaSuccess){e="FlashKV expert refill sync failed";return false;}
+                    std::fprintf(stderr,"FlashKV switch slots=%zu total_refill=%lld decode_slots=%lld ms=%.3f\n",
+                        swap_slots,(long long)n_lent,(long long)xcache.slots(),
+                        std::chrono::duration<double,std::milli>(Clock::now()-t_rf).count());
+                }
+#endif
                 if (trace && n_parts > 0) {
                     std::fprintf(stderr, "strata trace: refilled %lld slots on %lld stage(s) in %.1f ms\n",
                                  (long long) n_lent, (long long) n_parts,
@@ -20760,6 +20824,11 @@ int main(int argc, char** argv) {
             // rounded up to 256), laid out in the last of the slots it may borrow - per participant, out of that
             // participant's own cache, and marking only that participant's own layers
             int64_t seg_lend = 0;   // the loan the last lend left (the largest participant's chunk; 0: none)
+            // Exclude the split-protocol sentinel. A normal request counts
+            // every new input ID, including the last one fed to the verifier.
+            const int64_t appended=n-resume-(req_prefill_only?1:0);
+            if(o.svd_swap)std::fprintf(stderr,"FlashKV request added=%lld reused=%lld mode=%s\n",
+                (long long)appended,(long long)resume,appended>=4096?"resident-requested":"pool");
             auto lend = [&](int64_t tokens, std::string& e, int64_t exact) -> bool {
                 seg_lend = 0;
                 if (pf_parts.empty()) return true;                     // its own buffers: nothing to lend
@@ -20882,6 +20951,41 @@ int main(int argc, char** argv) {
                                          (long long) need_p, (long long) (p.cache->slots() - p.first));
                         first = (int32_t) (p.cache->slots() - need_p);
                     }
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+                    if(o.svd_swap && pf_parts.size()==1 && p.cache==&xcache && ss.qsa_alloc==12){
+                        if(!coordinate_loan.empty() && first<coordinate_end){
+                            // A larger scratch layout must never alias live coordinates.
+                            strata::kernels::svd_return_coordinates();
+                            p.lent.insert(p.lent.end(),coordinate_loan.begin(),coordinate_loan.end());
+                            coordinate_loan.clear();coordinate_end=-1;
+                            std::fprintf(stderr,"FlashKV fallback: scratch loan grew\n");
+                        }
+                        auto& base=ss.qsa_states[ss.qsa_ord0].svd;
+                        if(coordinate_loan.empty() && appended>=4096 && first>0){
+                            const uint64_t bytes=uint64_t(base.coordinate_rows)*290*12;
+                            const auto limit=xcache.slot_offset(first);
+                            int32_t begin=first;
+                            while(begin>g_lend_keep && limit-xcache.slot_offset(begin)<bytes)--begin;
+                            if(limit-xcache.slot_offset(begin)>=bytes){
+                                for(size_t i=0;i<host_res.size();++i){
+                                    int32_t slot=host_res[i];
+                                    if(slot>=begin && slot<first){
+                                        coordinate_loan.emplace_back(int32_t(i),slot);
+                                        host_res[i]=strata::core::kNotResident;
+                                        any=true;
+                                    }
+                                }
+                                if(!coordinate_loan.empty()){
+                                    coordinate_end=first;
+                                    strata::kernels::svd_borrow_coordinates(xcache.device_slot(begin),base);
+                                    std::fprintf(stderr,"FlashKV loan bytes=%llu slots=%zu base_slots=%lld scratch_slots=%lld active_slots=%d\n",
+                                        (unsigned long long)bytes,coordinate_loan.size(),
+                                        (long long)(xcache.slots()-coordinate_loan.size()),(long long)(xcache.slots()-first),begin);
+                                }
+                            }else std::fprintf(stderr,"FlashKV fallback: insufficient expert slots for resident prompt\n");
+                        }
+                    }
+#endif
                     if (want_p != p.sp->chunk() || first != p.first_now || (tail_p >= 0 && tail_p != p.sp->layout_tail())) {
                         const auto t_rl = Clock::now();
                         if (!p.sp->relayout(want_p, p.cache->device_slot(first), part_bytes(p, first), e, tail_p)) return false;
@@ -24144,6 +24248,9 @@ int main(int argc, char** argv) {
                 helper_bytes_before = bytes;
             }
         }
+#if defined(_WIN32) && defined(STRATA_HAVE_SVD_INT8) && !defined(STRATA_USE_HIP)
+        strata::kernels::svd_disk_report();
+#endif
         save_profile("exit");   // #477: QUIT, or the server closed stdin
 #if defined(STRATA_USE_HIP) && defined(__linux__)
         kfdq_exit::g_stop.store(nullptr);   // the flag goes with this scope

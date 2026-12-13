@@ -88,6 +88,8 @@
 #include <string>
 #include <optional>
 #include <thread>
+#include <future>
+#include "strata/kernels/kv_svd.hpp"
 #include <vector>
 #include <chrono>
 #include <cmath>
@@ -784,6 +786,8 @@ Verifier::~Verifier() {
     }
     if (cs_) cudaStreamSynchronize(cs_);
     if (sh_cs_) cudaStreamSynchronize(sh_cs_);
+    for (auto& row : pieces_)
+        for(auto& e:row)if(e)cudaGraphExecDestroy(e);
     for (auto& row : exec_)
         for (auto& e : row)
             if (e) cudaGraphExecDestroy(e);
@@ -1547,7 +1551,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                shared_expert_native_bf16_enabled();
     };
     bool sg_gated_[2] = {false, false};   // per group: the combine applies the shared gate
-    if (!batch_rec_) groups_[T] = G;
+    if (!batch_rec_ && !strata::kernels::svd_eager) groups_[T] = G;
     // Programmatic dependent launch (pdl.hpp; sm_90+, opt-in: STRATA_DF_PDL=1): the window's quantizations and dense
     // projections may start while the kernel before them finishes, loading their weights before they wait for its
     // output.  Only a launch whose predecessors in the graph are all kernels gets programmatic edges; every value is
@@ -2451,7 +2455,44 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                     else if(cudaStreamWaitEvent(cs,mjoin_,0)!=cudaSuccess){err="SVD indexer join failed";return false;}
                     if(side_proj && cudaStreamWaitEvent(cs,pjoin_,0)!=cudaSuccess){err="SVD query join failed";return false;}
                     if(qbr)join(0);
+#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+                    if(svd_piecewise){
+                        // Both side streams have joined. Cut before the router rings
+                        // for this layer, without resetting the window's seq/flags.
+                        svd_mark_mask(st.svd,sel_,step_,cs);
+                        cudaGraph_t part=nullptr;
+                        auto rc=cudaStreamEndCapture(cs,&part);
+                        if(rc==cudaSuccess){
+                            auto& exec=pieces_[sel_long_][qi];
+                            if(exec){cudaGraphExecDestroy(exec);exec=nullptr;}
+                            rc=cudaGraphInstantiate(&exec,part,0);
+                            cudaGraphDestroy(part);
+                        }
+                        if(rc!=cudaSuccess){err=std::string("FlashKV graph cut ")+std::to_string(qi)+": "+cudaGetErrorString(rc);return false;}
+                        prio_forks_.clear();prio_tails_.clear();
+                        if(cudaStreamBeginCapture(cs,cudaStreamCaptureModeThreadLocal)!=cudaSuccess){
+                            err="FlashKV resume capture failed";return false;
+                        }
+                    }
+#endif
                     if(!svd_attend(st.svd,qcur_+tb*NH*HD,sel_+(size_t)tb*cap_,step_+tb*kStepCount,(int)cap_,n,attn_+tb*NH*HD,cs,err))return false;
+#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+                    if(svd_predict && l+4<le_ && n==1 && st.svd.sealed){
+                        const LayerView target(wt,l+4);
+                        auto* proj=need(target,"indexer.q_proj.weight",err);
+                        auto* norm=need(target,"indexer.q_norm.weight",err);
+                        if(!proj||!norm)return false;
+                        const auto& next=ss.qsa_states[qsa_idx[l+4]];
+                        // Only completed historical blocks are consumed. The real
+                        // layer appends its own key and replaces these scratch IDs.
+                        bf16_gemv_fp32_mmvf(mixed_,(const uint16_t*)proj->data,qidx_,(int)N,(int)(IQ*ID),cs);
+                        norm_rope_s(qidx_,norm,(int)IQ,(int)ID,pos_,cs);
+                        auto prev=svd_previous_step(step_,cs);
+                        qsa_block_scores(next.idx_pooled,next.idx_dead,qidx_,prev,1,max_blocks_,s,scores_,cs);
+                        qsa_block_topk(scores_,prev,1,max_blocks_,cap_,s,sel_,cs);
+                        svd_predict_read(next.svd,sel_,prev,cs);
+                    }
+#endif
                 } else
 #endif
                 if (stream_opt_ok) {
@@ -2648,6 +2689,33 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
         }
         stamp(l, 16, grp);
         const bool q8_ffn = gr_read_group(1, true, inj_, inj2_);   // true: nat_xq_ holds the MoE input's q8_1 (STRATA_QFUSE)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+        // Same FFN input as the calibration tap. Prediction is in the current
+        // graph; its scratch is dead before the true query overwrites it.
+        if(!svd_lens.empty() && (l%4==1 || l%4==2)){
+            int target=int(l/4)*4+3;
+            if(auto* P=svd_lens_weights(target,target-int(l))){
+                auto& next=ss.qsa_states[qsa_idx[target]];
+                auto* norm=need(LayerView(wt,target),"indexer.q_norm.weight",err);
+                if(!norm)return false;
+                bf16_gemv_fp32_mmvf(mixed_,P,qidx_,int(N),int(IQ*ID),cs);
+                auto* w=(const float*)norm->data;
+                if(native_qsa_enabled() && native_rope_enabled() && native_norm_rope_usable(HD,s.n_rot)
+                   && native_norm_rope_usable(ID,s.n_rot)){
+                    native_qsa_rms_norm_rope(qidx_,ID,w,qidx_,IQ,ID,s.n_rot,EPS,rope_scaling(),pos_,cs);
+                }else{
+                    if(native_qsa_enabled())native_qsa_rms_norm_weighted(qidx_,w,qidx_,ID,IQ,EPS,cs);
+                    else rms_norm_weighted(qidx_,w,IQ,ID,EPS,cs);
+                    if(native_rope_enabled())native_rope_apply(qidx_,qidx_,IQ,ID,s.n_rot,rope_scaling(),pos_,cs);
+                    else rope_neox_apply(qidx_,qidx_,IQ,ID,s.n_rot,next.cos_tab,next.sin_tab,pos_,cs);
+                }
+                auto prev=svd_previous_step(step_,cs);
+                qsa_block_scores(next.idx_pooled,next.idx_dead,qidx_,prev,1,max_blocks_,s,scores_,cs);
+                qsa_block_topk(scores_,prev,1,max_blocks_,cap_,s,sel_,cs);
+                svd_lens_publish(next.svd,sel_,prev,cs);
+            }
+        }
+#endif
         stamp(l, 32, grp);   // the profile only: the FFN-side read ends here, the router starts
         // with CPU experts in the window the shared expert forks off once the doorbell is published (it no longer
         // competes with it for the GPU's first microseconds); STRATA_SH_FORK_LATE=0 forks at the top as before
@@ -3289,6 +3357,10 @@ void Verifier::refresh_ar() {
 }
 
 bool Verifier::capture(int T, std::string& err) {
+    if(strata::kernels::svd_piecewise && (T!=1 || ar_on() || lb_!=0 || le_!=48 || next_ || peer_autonomous_)){
+        err="FlashKV graphs require a single 48-layer doorbell window";return false;
+    }
+    if(strata::kernels::svd_eager){groups_[T]=1;return true;}
     const auto cap_t0 = std::chrono::steady_clock::now();
     cudaGraphExec_t& exec_t = ar_off_ ? exec_nr_[sel_long_][T] : exec_[sel_long_][T];
     if (exec_t != nullptr) return true;
@@ -3445,6 +3517,12 @@ bool Verifier::capture(int T, std::string& err) {
     const bool made = instantiate_evicting(exec_t, graph, {}, "verify: instantiate: ", err, T, iflags);
     cudaGraphDestroy(graph);
     if (!made) return false;
+    if(strata::kernels::svd_piecewise){
+        for(auto part:pieces_[sel_long_]){
+            if(!part || cudaGraphUpload(part,cs_)!=cudaSuccess){err="FlashKV missing graph or upload failure";return false;}
+        }
+        fprintf(stderr,"FlashKV captured 13 pieces, 12 mask boundaries, commit separate\n");
+    }
     const cudaError_t ue = cudaGraphUpload(exec_t, cs_);
     const cudaError_t us = cudaStreamSynchronize(cs_);
     std::fprintf(stderr, "strata verify: captured the %d-token window (upload %s, sync %s) in %.1f ms\n", T,
@@ -3470,7 +3548,7 @@ bool Verifier::capture_commit(std::string& err) {
                                 (uint64_t) g.ssm_conv_channels * (g.ssm_d_conv - 1);
     const int64_t TS = (s.idx_block - 1) * ID;
     const int64_t HS = (int64_t) NG_HIST * NG_HC_DIM;
-    if (cudaStreamBeginCapture(cs_, cudaStreamCaptureModeThreadLocal) != cudaSuccess) {
+    if (!svd_eager && cudaStreamBeginCapture(cs_, cudaStreamCaptureModeThreadLocal) != cudaSuccess) {
         err = "verify: begin commit capture failed";
         return false;
     }
@@ -3579,6 +3657,7 @@ bool Verifier::capture_commit(std::string& err) {
         err = std::string("verify commit: ") + e.what();
         ok = false;
     }
+    if(svd_eager)return ok;
     cudaGraph_t graph = nullptr;
     const cudaError_t ce = cudaStreamEndCapture(cs_, &graph);
     if (!ok) {
@@ -3876,7 +3955,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     if (!pre) refresh_ar();
     // STRATA_SELECT_LONG: the select kernels this window's context pays off with (the same on every stage)
     sel_long_ = select_long_on() && pos0 + T >= select_long_at() ? 1 : 0;
-    if (!capture(T, err) || !capture_commit(err)) return false;
+    if (!capture(T, err) || (!svd_eager && !capture_commit(err))) return false;
     const bool chain = chain_overlap();
     if (chain) {   // capture the next stage's window here, on this thread, so the helper only stages and launches
         const OnDevice on_next(next_->device_);
@@ -3900,6 +3979,14 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         }
     }
 #if defined(STRATA_VERIFY_HGL)
+    // The normal host loop must keep serving expert doorbells while the GPU
+    // submission thread waits for exact QSA selections.
+    std::future<std::string> eager;
+    struct Drain {
+        Verifier* owner;
+        std::future<std::string>& job;
+        ~Drain(){if(job.valid()){owner->release_gpu_waits(5000);job.wait();}}
+    } drain{this,eager};
     std::optional<HostGraphLaunch> launch_o;   // (not set when the previous stage launched this window already)
 #endif
     const bool test_stall = g_test_stall > 0 && windows + 1 == g_test_stall;   // #267 test hook (off: false)
@@ -3976,9 +4063,19 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
                 return false;
             }
         }
-        launch_o.emplace(ar_off_ ? exec_nr_[sel_long_][T] : exec_[sel_long_][T], cs_, device_, threaded_launch,
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+        if(!svd_lens.empty())svd_lens_arm(ss.qsa_states[0].svd);
+#endif
+        if(svd_eager){
+            eager=std::async(std::launch::async,[this,T]{
+                const OnDevice dev(device_);
+                std::string why;
+                if(!record_window(T,cs_,why))return "eager window failed: "+why;
+                return std::string{};
+            });
+        } else launch_o.emplace(svd_piecewise ? pieces_[sel_long_][0] : ar_off_ ? exec_nr_[sel_long_][T] : exec_[sel_long_][T], cs_, device_, threaded_launch,
                          [this] { (void) release_gpu_waits(5000); });
-        const cudaError_t le = launch_o->status();
+        const cudaError_t le = launch_o ? launch_o->status() : cudaSuccess;
         if (probe_this) {
             probe_done.store(true, std::memory_order_release);
             probe_th.join();
@@ -4001,7 +4098,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         graph_launched = true;
         if (le != cudaSuccess) { if (peer_autonomous_) (void) release_gpu_waits(1000); err = std::string("verify: launch: ") + cudaGetErrorString(le); return false; }
 #if defined(STRATA_VERIFY_HGL)
-        (void) launch_o->query();
+        if(launch_o)(void) launch_o->query();
 #else
         (void) cudaStreamQuery(cs_);
 #endif
@@ -4055,6 +4152,21 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     for (int64_t k = 0; k < steps; ++k) {
         const int64_t l = lb_ + k / G;
         const int grp = (int) (k % G);
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+        if(svd_piecewise && l%4==3){
+            const int layer=int(l/4);
+            // Prior experts have been served. Their completion flags allow
+            // this segment to drain up through the indexer's mask copy.
+            if(cudaStreamSynchronize(cs_)!=cudaSuccess){err="FlashKV mask sync failed";return false;}
+            svd_resolve_mask(ss.qsa_states[layer].svd,cs_);
+            auto part=layer==11 ? (ar_off_?exec_nr_[sel_long_][T]:exec_[sel_long_][T])
+                                : pieces_[sel_long_][layer+1];
+            if(!svd_lens.empty() && layer<11)svd_lens_arm(ss.qsa_states[layer+1].svd);
+            auto rc=cudaGraphLaunch(part,cs_);
+            if(rc!=cudaSuccess){err=std::string("FlashKV launch: ")+cudaGetErrorString(rc);return false;}
+            (void)cudaStreamQuery(cs_);
+        }
+#endif
         const uint32_t want = (uint32_t) (k + 1);
         const Clock::time_point a = Clock::now();
         auto last_flush = a;
@@ -4082,7 +4194,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
 #else
                 const cudaError_t q = cudaStreamQuery(cs_);
 #endif
-                if (q != cudaErrorNotReady && *seq < want) {
+                if (q != cudaErrorNotReady && *seq < want && (!svd_eager || eager.wait_for(std::chrono::seconds(0))==std::future_status::ready)) {
                     trace_ev("NEVER-RANG", k, l, (int64_t) q);
                     trace_dump(stderr);
                     err = "verify: layer " + std::to_string(l) + " never rang (" +
@@ -4220,6 +4332,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     // itself stays a blocking sync: a cudaStreamQuery poll here cost IQ3_S ~3% decode (a core calling the driver
     // beside the expert workers).
 #if defined(STRATA_VERIFY_HGL)
+    if(eager.valid()){auto why=eager.get();if(!why.empty()){err=why;return false;}}
     const cudaError_t launch_result = launch_o ? launch_o->finish() : cudaSuccess;
     if (launch_result != cudaSuccess) {
         err = std::string("verify: launch: ") + cudaGetErrorString(launch_result);
@@ -4625,7 +4738,8 @@ bool Verifier::commit(int n_keep, std::string& err) {
                              (long long) ct.n);
         }
         if (ct.on) cudaEventRecord(ct.b, cs_);
-        const cudaError_t le = cudaGraphLaunch(commit_exec_, cs_);
+        if(strata::kernels::svd_eager && !capture_commit(err))return false;
+        const cudaError_t le = strata::kernels::svd_eager ? cudaSuccess : cudaGraphLaunch(commit_exec_, cs_);
         if (ct.on) { cudaEventRecord(ct.e, cs_); ct.pending = true; }
         if (le != cudaSuccess) { err = std::string("verify: commit launch: ") + cudaGetErrorString(le); return false; }
         // set_commit_async: no wait here - the next window runs on the same stream after it, and the drafter (its own
