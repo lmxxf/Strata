@@ -170,7 +170,7 @@ ready_file.unlink(missing_ok=True)
 server=[sys.executable,'-u',str(ROOT/'terminal/serve/server.py'),'--engine','strata','--config',str(config_file),'--port',str(a.port),'--ready-file',str(ready_file)]
 if WIN:
     command=STATE/'serve.cmd';command.write_text('@echo off\nchcp 65001 >nul\nset "PYTHONUTF8=1"\nset "PYTHONIOENCODING=utf-8"\n'+subprocess.list2cmdline(server)+'\nexit /b %ERRORLEVEL%\n',encoding='utf-8')
-    service_command=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(campaign/'guarded-job.ps1'),'-CommandFile',str(command),'-OutputPrefix',str(STATE/'service')]
+    service_command=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(campaign/'guarded-job.ps1'),'-CommandFile',str(command),'-OutputPrefix',str(STATE/'service'),'-AllowDesktopApps']
 else:service_command=server
 print('Starting model service; please wait for the ready message...',flush=True)
 with (STATE/'service-launch.log').open('a',encoding='utf-8') as launch_log:

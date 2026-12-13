@@ -1,10 +1,11 @@
 param(
     [Parameter(Mandatory=$true)][string]$CommandFile,
-    [Parameter(Mandatory=$true)][string]$OutputPrefix
+    [Parameter(Mandatory=$true)][string]$OutputPrefix,
+    [switch]$AllowDesktopApps
 )
 $ErrorActionPreference='Stop'
 # Observe GPU processes before and during our job. Never terminate other programs.
-$known='^(dwm|csrss|explorer|Code|msedge|msedgewebview2|Steam|steamwebhelper|RadeonSoftware|AMDRSSrcExt|WeChatAppEx|WindowsTerminal|ApplicationFrameHost|ShellExperienceHost|SearchHost|StartMenuExperienceHost|TextInputHost|LockApp|ShellHost|CrossDeviceResume|NVIDIA Overlay|SystemSettings|PhoneExperienceHost|System)$'
+$known='^(dwm|csrss|explorer|Code|msedge|msedgewebview2|chrome|firefox|Steam|steamwebhelper|RadeonSoftware|AMDRSSrcExt|WeChat|WeChatAppEx|Weixin|WindowsTerminal|ApplicationFrameHost|ShellExperienceHost|SearchHost|StartMenuExperienceHost|TextInputHost|LockApp|ShellHost|CrossDeviceResume|NVIDIA Overlay|SystemSettings|PhoneExperienceHost|System)$'
 function GpuOwners {
     @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory |
       Where-Object {$_.DedicatedUsage -gt 100MB} | ForEach-Object {
@@ -23,7 +24,7 @@ $stopRequested=$false
 Remove-Item "$OutputPrefix.stop" -ErrorAction SilentlyContinue
 $owners=GpuOwners
 $unknown=@($owners|Where-Object {$_.name -notmatch $known})
-if($unknown){$unknown|ConvertTo-Json|Out-File "$OutputPrefix.blocked.json";throw 'Unknown GPU application; job not started'}
+if(-not $AllowDesktopApps -and $unknown){$unknown|ConvertTo-Json|Out-File "$OutputPrefix.blocked.json";throw 'Unknown GPU application; job not started'}
 $job=Start-Process cmd.exe -ArgumentList @('/c',('"'+$CommandFile+'"')) -PassThru -NoNewWindow -RedirectStandardOutput "$OutputPrefix.stdout.txt" -RedirectStandardError "$OutputPrefix.stderr.txt"
 $jobHandle=$job.Handle # keep the handle alive so ExitCode remains available after polling
 $owned=[Collections.Generic.HashSet[int]]::new();[void]$owned.Add($job.Id)
@@ -69,7 +70,7 @@ try {
         $os=Get-CimInstance Win32_OperatingSystem
         $ours=@(Get-Process -Id @($owned) -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,WorkingSet64,PrivateMemorySize64,PeakWorkingSet64)
         [pscustomobject]@{time=(Get-Date -Format o);free_ram_kib=$os.FreePhysicalMemory;total_ram_kib=$os.TotalVisibleMemorySize;gpu_owners=@($owners);processes=@($ours);unknown=@($unknown)}|ConvertTo-Json -Depth 5 -Compress|Add-Content -Encoding UTF8 "$OutputPrefix.samples.jsonl"
-        if($unknown){throw 'New unknown GPU application; stopping only this experiment'}
+        if(-not $AllowDesktopApps -and $unknown){throw 'New unknown GPU application; stopping only this experiment'}
         Start-Sleep -Seconds 2
         $job.Refresh()
     }
