@@ -2455,7 +2455,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                     else if(cudaStreamWaitEvent(cs,mjoin_,0)!=cudaSuccess){err="SVD indexer join failed";return false;}
                     if(side_proj && cudaStreamWaitEvent(cs,pjoin_,0)!=cudaSuccess){err="SVD query join failed";return false;}
                     if(qbr)join(0);
-#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(_WIN32)
                     if(svd_piecewise){
                         // Both side streams have joined. Cut before the router rings
                         // for this layer, without resetting the window's seq/flags.
@@ -2469,7 +2469,9 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                             cudaGraphDestroy(part);
                         }
                         if(rc!=cudaSuccess){err=std::string("FlashKV graph cut ")+std::to_string(qi)+": "+cudaGetErrorString(rc);return false;}
+#if !defined(STRATA_USE_HIP)
                         prio_forks_.clear();prio_tails_.clear();
+#endif
                         if(cudaStreamBeginCapture(cs,cudaStreamCaptureModeThreadLocal)!=cudaSuccess){
                             err="FlashKV resume capture failed";return false;
                         }
@@ -4152,7 +4154,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     for (int64_t k = 0; k < steps; ++k) {
         const int64_t l = lb_ + k / G;
         const int grp = (int) (k % G);
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
         if(svd_piecewise && l%4==3){
             const int layer=int(l/4);
             // Prior experts have been served. Their completion flags allow

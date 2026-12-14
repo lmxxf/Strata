@@ -1241,7 +1241,7 @@ void usage() {
                  "                       VRAM; default fp16 until gate G-C accepts int8\n"
                  "  --kv-svd-lens FILE   BF16 near-layer predictor with piecewise SSD swap\n"
                  "  --kv-svd-swap        borrow GPU expert slots for resident prompt coordinates (requires SSD)\n"
-                 "  --kv-svd-ssd DIR     opt-in Windows CUDA SVD-INT8, 13 graphs + 4096-token swap\n"
+                 "  --kv-svd-ssd DIR     opt-in Windows CUDA/HIP SVD-INT8, 13 graphs + 4096-token swap\n"
                  "  --kv-svd-ssd-mib N   shared sector pool (512 MiB); --kv-svd-ssd-prefetch 0|1 (0)\n"
                  "  --kv svd-int8        opt-in CUDA/HIP joint-head SVD; --kv-svd-budget 0.0625..0.25 (default 0.1875)\n"
                  "  --kv q4_0            4-bit K/V after a Hadamard rotation (PR #21): half of int8's memory,\n"
@@ -5160,8 +5160,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr,"--kv-svd-ssd-mib requires --kv-svd-ssd DIR\n");return 2;
     }
     if(!o.ssd_dir.empty()){
-#if !defined(_WIN32) || defined(STRATA_USE_HIP) || !defined(STRATA_HAVE_SVD_INT8)
-        std::fprintf(stderr,"--kv-svd-ssd requires a Windows CUDA build with SVD-INT8 enabled\n");return 2;
+#if !defined(_WIN32) || !defined(STRATA_HAVE_SVD_INT8)
+        std::fprintf(stderr,"--kv-svd-ssd requires a Windows CUDA or HIP build with SVD-INT8 enabled\n");return 2;
 #else
         if(!o.kv_given)o.kv="svd-int8";
         if(!o.svd_budget_given)o.kv_svd_budget=0.16;
@@ -5185,7 +5185,12 @@ int main(int argc, char** argv) {
     if(o.kv == "svd-int8") {
 #if defined(STRATA_HAVE_SVD_INT8)
         if(!o.ssd_dir.empty() || o.no_capture) {
-#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(_WIN32)
+#if defined(STRATA_USE_HIP)
+            if(o.no_capture || o.ssd_predict || !o.lens_path.empty()){
+                std::fprintf(stderr,"HIP FlashKV requires graph capture and prediction off\n");return 2;
+            }
+#endif
             using namespace strata::kernels;
             if(o.native_preset.empty() || !o.serve || o.ssd_mib<1 || o.ssd_mib>4096 ||
                o.ssd_predict<0 || o.ssd_predict>1 || !std::isfinite(o.kv_svd_budget) || o.kv_svd_budget<.0625 || o.kv_svd_budget>.25 || svd_rank(o.kv_svd_budget)!=143 || kSvdChunk!=4096) {
@@ -12652,7 +12657,7 @@ int main(int argc, char** argv) {
         // (decided above, before the lend regions were sized: a no-op here unless the resident RAM mode skipped it)
         decide_split_ring();
         std::vector<PfPart> pf_parts;
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
         // The ordinary scratch loan is the suffix. This separate adjacent
         // range is returned before the next request, including split GEN 0.
         std::vector<std::pair<int32_t,int32_t>> coordinate_loan;
@@ -18681,7 +18686,7 @@ int main(int argc, char** argv) {
                 for(int64_t j=0;j<ss.qsa_alloc;++j){auto& cache=ss.qsa_states[ss.qsa_ord0+j].svd;if(cache.tail_rows>0)pending.push_back(&cache);}
                 ok=strata::kernels::svd_seal_many(pending.data(),(int)pending.size(),nullptr,seal_error);
                 if(ok&&cudaDeviceSynchronize()!=cudaSuccess){ok=false;seal_error="SEAL GPU convergence/completion failed";}
-#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(_WIN32)
                 if(ok && o.svd_swap)strata::kernels::svd_flush_writes();
 #endif
                 if(!ok){std::printf("ERR %s\n",seal_error.c_str());std::fflush(stdout);return 1;}
@@ -20801,7 +20806,7 @@ int main(int argc, char** argv) {
             static const bool refill_serial = std::getenv("STRATA_REFILL_SERIAL") != nullptr;
             auto refill = [&](std::string& e) -> bool {
                 const auto t_rf = Clock::now();
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
                 size_t swap_slots=0;
                 if(!coordinate_loan.empty()){
                     swap_slots=coordinate_loan.size();
@@ -20824,7 +20829,7 @@ int main(int argc, char** argv) {
                         if (!p.lent.empty() && !refill_one(p, e)) return false;
                 }
                 if(n_parts>0 && res_upload()!=cudaSuccess){e="expert residency publication failed";return false;}
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
                 if(swap_slots){
                     if(cudaDeviceSynchronize()!=cudaSuccess){e="FlashKV expert refill sync failed";return false;}
                     std::fprintf(stderr,"FlashKV switch slots=%zu total_refill=%lld decode_slots=%lld ms=%.3f\n",
@@ -20971,7 +20976,7 @@ int main(int argc, char** argv) {
                                          (long long) need_p, (long long) (p.cache->slots() - p.first));
                         first = (int32_t) (p.cache->slots() - need_p);
                     }
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
                     if(o.svd_swap && pf_parts.size()==1 && p.cache==&xcache && ss.qsa_alloc==12){
                         if(!coordinate_loan.empty() && first<coordinate_end){
                             // A larger scratch layout must never alias live coordinates.
@@ -24268,7 +24273,7 @@ int main(int argc, char** argv) {
                 helper_bytes_before = bytes;
             }
         }
-#if defined(_WIN32) && defined(STRATA_HAVE_SVD_INT8) && !defined(STRATA_USE_HIP)
+#if defined(_WIN32) && defined(STRATA_HAVE_SVD_INT8)
         strata::kernels::svd_disk_report();
 #endif
         save_profile("exit");   // #477: QUIT, or the server closed stdin

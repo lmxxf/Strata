@@ -32,12 +32,12 @@ p.add_argument('--hip-arch',choices=ARCHS,help='Override automatic HIP target de
 p.add_argument('--data-dir',type=Path);p.add_argument('--engine',type=Path)
 p.add_argument('--port',type=int,default=8080);p.add_argument('--prepare-only',action='store_true')
 p.add_argument('--kv-ssd','--kv-svd-ssd',nargs='?',const='',metavar='DIR',
-               help='Opt in to Windows CUDA FlashKV (default directory: DATA/kv-cache; otherwise all KV stays on GPU)')
+               help='Opt in to Windows CUDA/HIP FlashKV (default directory: DATA/kv-cache; otherwise all KV stays on GPU)')
 p.add_argument('--kv-svd-ssd-mib',type=int,metavar='MIB',help='FlashKV sector pool (default 512 MiB)')
 a=p.parse_args()
 if a.kv_ssd is not None:
-    if not WIN or a.backend=='hip' or a.hip_arch:
-        p.error('--kv-ssd requires Windows CUDA. HIP and Linux support the default GPU-only KV preset.')
+    if not WIN:
+        p.error('--kv-ssd requires Windows CUDA or HIP. Use the default GPU-only KV preset on Linux.')
     if a.svd_segment!=4096:p.error('--kv-ssd requires --svd-segment 4096')
     if a.kv_svd_ssd_mib is not None and not 344<=a.kv_svd_ssd_mib<=4096:
         p.error('The 1M preset requires a 344–4096 MiB SSD sector pool.')
@@ -68,7 +68,6 @@ backend=a.backend
 if backend=='auto':
     import shutil
     backend='cuda' if WIN and shutil.which('nvidia-smi') else 'hip'
-if a.kv_ssd is not None and backend!='cuda':p.error('--kv-ssd requires Windows CUDA; detected HIP.')
 if backend=='cuda' and not WIN:raise SystemExit('The CUDA one-click builder currently targets Windows; use the normal CUDA build on Linux.')
 if a.hip_arch and backend!='hip':raise SystemExit('--hip-arch requires the HIP backend; pass --backend hip.')
 arch=a.hip_arch

@@ -9,7 +9,7 @@ __device__ inline size_t resident_row(const SvdCache& c,size_t row){
 namespace flash {
 using namespace flashkv;
 constexpr int stage=8192, span=count*sector;
-void gpu(cudaError_t rc){if(rc!=cudaSuccess){fprintf(stderr,"FlashKV CUDA %s\n",cudaGetErrorString(rc));abort();}}
+void gpu(hipError_t rc){if(rc!=hipSuccess){fprintf(stderr,"FlashKV GPU %s\n",hipGetErrorString(rc));abort();}}
 __global__ void pack(SvdCache c,char* p){
     int s=blockIdx.x;
     for(int i=threadIdx.x;i<sector;i+=256){
@@ -107,13 +107,13 @@ struct Cache {
             && fgetc(f)==EOF,"invalid projection file");
         fclose(f);
         for(auto d:distance)check(d==1 || d==2,"invalid delay");
-        gpu(cudaMalloc(&projection,v.size()*2));
-        gpu(cudaMemcpy(projection,v.data(),v.size()*2,cudaMemcpyHostToDevice));
-        gpu(cudaMallocHost(&forecast,((stride+31)/32)*4));
+        gpu(hipMalloc(&projection,v.size()*2));
+        gpu(hipMemcpy(projection,v.data(),v.size()*2,hipMemcpyHostToDevice));
+        gpu(hipHostMalloc(&forecast,((stride+31)/32)*4,hipHostMallocDefault));
         void* host_word=nullptr;
-        gpu(cudaHostAlloc(&host_word,64,cudaHostAllocMapped));
+        gpu(hipHostMalloc(&host_word,64,hipHostMallocMapped));
         ready_host=(volatile LONG*)host_word;
-        gpu(cudaHostGetDevicePointer((void**)&ready_dev,host_word,0));
+        gpu(hipHostGetDevicePointer((void**)&ready_dev,host_word,0));
         pred.reserve(1024);
         fprintf(stderr,"FlashKV lens: 12 BF16 matrices, mapped notification, 13 graphs\n");
     }
@@ -194,12 +194,12 @@ struct Cache {
         // 32 MiB reads, one segment write, and a separate 2 MiB lookahead.
         size_t bytes=(stage+count+1024)*sector;
         host=(char*)VirtualAlloc(nullptr,bytes,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
-        check(host!=nullptr,"pinned staging");gpu(cudaHostRegister(host,bytes,cudaHostRegisterDefault));
-        gpu(cudaMalloc(&dev,stage*sector));gpu(cudaMalloc(&dst,stage*sizeof(int)));
-        gpu(cudaMalloc(&table,12*stride*sizeof(int)));gpu(cudaMalloc(&bits,((stride+31)/32)*4));
-        gpu(cudaMallocHost(&mask,((stride+31)/32)*4));
-        gpu(cudaMalloc(&pool.ak,slots*1716));gpu(cudaMalloc(&pool.av,slots*1716));
-        gpu(cudaMalloc(&pool.sak,slots*24));gpu(cudaMalloc(&pool.sav,slots*24));
+        check(host!=nullptr,"pinned staging");gpu(hipHostRegister(host,bytes,hipHostRegisterDefault));
+        gpu(hipMalloc(&dev,stage*sector));gpu(hipMalloc(&dst,stage*sizeof(int)));
+        gpu(hipMalloc(&table,12*stride*sizeof(int)));gpu(hipMalloc(&bits,((stride+31)/32)*4));
+        gpu(hipHostMalloc(&mask,((stride+31)/32)*4,hipHostMallocDefault));
+        gpu(hipMalloc(&pool.ak,slots*1716));gpu(hipMalloc(&pool.av,slots*1716));
+        gpu(hipMalloc(&pool.sak,slots*24));gpu(hipMalloc(&pool.sav,slots*24));
         keys.reserve(stride);misses.reserve(stride);
         read.reserve(stage);targets.reserve(stage);ready.reserve(stage);
         load_lens();
@@ -221,10 +221,10 @@ struct Cache {
     }
     ~Cache(){
         report();submit(-2);worker.join();
-        if(projection){cudaFree(projection);cudaFreeHost(forecast);cudaFreeHost((void*)ready_host);}
-        cudaFree(dev);cudaFree(dst);cudaFree(table);cudaFree(bits);cudaFreeHost(mask);
-        cudaFree(pool.ak);cudaFree(pool.av);cudaFree(pool.sak);cudaFree(pool.sav);
-        cudaHostUnregister(host);VirtualFree(host,0,MEM_RELEASE);
+        if(projection){(void)hipFree(projection);(void)hipHostFree(forecast);(void)hipHostFree((void*)ready_host);}
+        (void)hipFree(dev);(void)hipFree(dst);(void)hipFree(table);(void)hipFree(bits);(void)hipHostFree(mask);
+        (void)hipFree(pool.ak);(void)hipFree(pool.av);(void)hipFree(pool.sak);(void)hipFree(pool.sav);
+        (void)hipHostUnregister(host);VirtualFree(host,0,MEM_RELEASE);
     }
     int place(int key){
         if(map[key]>=0){age[map[key]]=epoch;return map[key];}
@@ -238,35 +238,35 @@ struct Cache {
         }
     }
     void upload(SvdCache& c){c.sector_map=table+c.disk_layer*stride;c.ak=pool.ak;c.av=pool.av;c.sak=pool.sak;c.sav=pool.sav;}
-    void seal(SvdCache c,cudaStream_t cs){
+    void seal(SvdCache c,hipStream_t cs){
         int key=c.disk_layer*stride+c.sealed*count;
         if(loan){
             auto f=resident(c);
             const size_t r=size_t(c.sealed)*4096;
-            gpu(cudaMemcpyAsync(f.ak+r*143,c.ak,4096*143,cudaMemcpyDeviceToDevice,cs));
-            gpu(cudaMemcpyAsync(f.av+r*143,c.av,4096*143,cudaMemcpyDeviceToDevice,cs));
-            gpu(cudaMemcpyAsync(f.sak+r,c.sak,8192,cudaMemcpyDeviceToDevice,cs));
-            gpu(cudaMemcpyAsync(f.sav+r,c.sav,8192,cudaMemcpyDeviceToDevice,cs));
+            gpu(hipMemcpyAsync(f.ak+r*143,c.ak,4096*143,hipMemcpyDeviceToDevice,cs));
+            gpu(hipMemcpyAsync(f.av+r*143,c.av,4096*143,hipMemcpyDeviceToDevice,cs));
+            gpu(hipMemcpyAsync(f.sak+r,c.sak,8192,hipMemcpyDeviceToDevice,cs));
+            gpu(hipMemcpyAsync(f.sav+r,c.sav,8192,hipMemcpyDeviceToDevice,cs));
         }
         ++epoch;
         pack<<<count,256,0,cs>>>(c,dev);
         std::vector<int> target(count);
         for(int i=0;i<count;++i)target[i]=place(key+i);
-        gpu(cudaMemcpyAsync(dst,target.data(),count*4,cudaMemcpyHostToDevice,cs));
+        gpu(hipMemcpyAsync(dst,target.data(),count*4,hipMemcpyHostToDevice,cs));
         install<<<count,256,0,cs>>>(dev,dst,pool,table,key);
         wait();pred.clear();
         char* p=host+stage*sector;
-        gpu(cudaMemcpyAsync(p,dev,span,cudaMemcpyDeviceToHost,cs));gpu(cudaStreamSynchronize(cs));
+        gpu(hipMemcpyAsync(p,dev,span,hipMemcpyDeviceToHost,cs));gpu(hipStreamSynchronize(cs));
         ++writes;submit(physical(key));
     }
-    void enqueue_mask(const SvdCache& c,const int* ids,const int* steps,int cap,int n,cudaStream_t cs){
+    void enqueue_mask(const SvdCache& c,const int* ids,const int* steps,int cap,int n,hipStream_t cs){
         int words=(stride+31)/32;
-        gpu(cudaMemsetAsync(bits,0,words*4,cs));
+        gpu(hipMemsetAsync(bits,0,words*4,cs));
         mark<<<n,256,0,cs>>>(c,ids,steps,cap,bits);
-        gpu(cudaMemcpyAsync(mask,bits,words*4,cudaMemcpyDeviceToHost,cs));
+        gpu(hipMemcpyAsync(mask,bits,words*4,hipMemcpyDeviceToHost,cs));
     }
-    const std::vector<int>& select(const SvdCache& c,const int* ids,const int* steps,int cap,int n,cudaStream_t cs){
-        if(ids){enqueue_mask(c,ids,steps,cap,n,cs);gpu(cudaStreamSynchronize(cs));}
+    const std::vector<int>& select(const SvdCache& c,const int* ids,const int* steps,int cap,int n,hipStream_t cs){
+        if(ids){enqueue_mask(c,ids,steps,cap,n,cs);gpu(hipStreamSynchronize(cs));}
         int words=(c.sealed*count+31)/32;
         keys.clear();
         for(int i=0;i<words;++i)for(unsigned v=mask[i];v;v&=v-1){
@@ -275,13 +275,13 @@ struct Cache {
         return keys;
     }
     char* look(){return host+(stage+count)*sector;}
-    void predict(const SvdCache& c,const int* ids,const int* steps,cudaStream_t cs){
+    void predict(const SvdCache& c,const int* ids,const int* steps,hipStream_t cs){
         wait();pred.clear();
         for(int k:select(c,ids,steps,0,1,cs))if(map[k]<0&&pred.size()<1024)pred.push_back(k);
         stats[1].issued+=pred.size();
         if(!pred.empty())submit(-3);
     }
-    void full_prompt(SvdCache& c,const int* ids,const int* steps,int cap,int n,cudaStream_t cs){
+    void full_prompt(SvdCache& c,const int* ids,const int* steps,int cap,int n,hipStream_t cs){
         c=resident(c);++full_calls;
         if(!c.sealed || n>256)return;
         // Bound warmup by the most recent 16 queries of a short final chunk.
@@ -293,10 +293,10 @@ struct Cache {
         for(int k:keys)if(map[k]<0)pairs.push_back(make_int2(k%stride,place(k)));
         if(pairs.empty())return;
         warmed+=pairs.size();
-        gpu(cudaMemcpyAsync(dev,pairs.data(),pairs.size()*sizeof(int2),cudaMemcpyHostToDevice,cs));
+        gpu(hipMemcpyAsync(dev,pairs.data(),pairs.size()*sizeof(int2),hipMemcpyHostToDevice,cs));
         warm_rows<<<int(pairs.size()),256,0,cs>>>(c,pool,(const int2*)dev,table+c.disk_layer*stride);
     }
-    void resolve(SvdCache& c,const int* ids,const int* steps,int cap,int n,cudaStream_t cs){
+    void resolve(SvdCache& c,const int* ids,const int* steps,int cap,int n,hipStream_t cs){
         if(!c.sealed)return;
         if(projection && !ids){
             std::lock_guard<std::mutex> lock(mutex);
@@ -327,9 +327,9 @@ struct Cache {
                 int* meta=(int*)(host+j*sector+3480);
                 meta[0]=owner[targets[j]]-c.disk_layer*stride;meta[1]=targets[j];
             }
-            gpu(cudaMemcpyAsync(dev,host,m*sector,cudaMemcpyHostToDevice,cs));
+            gpu(hipMemcpyAsync(dev,host,m*sector,hipMemcpyHostToDevice,cs));
             install<<<m,256,0,cs>>>(dev,nullptr,pool,table+c.disk_layer*stride,0);
-            if(off+stage<misses.size())gpu(cudaStreamSynchronize(cs));
+            if(off+stage<misses.size())gpu(hipStreamSynchronize(cs));
         }
         pred.clear();
         upload(c);
@@ -350,19 +350,19 @@ void svd_lens_arm(const SvdCache& c){
     f.submit(-4);
 }
 void svd_lens_publish(const SvdCache& c,const int* ids,const int* steps,void* stream){
-    auto& f=*flash::cache;auto cs=(cudaStream_t)stream;
+    auto& f=*flash::cache;auto cs=(hipStream_t)stream;
     const size_t bytes=((f.stride+31)/32)*4;
-    flash::gpu(cudaMemsetAsync(f.bits,0,bytes,cs));
+    flash::gpu(hipMemsetAsync(f.bits,0,bytes,cs));
     flash::mark<<<1,256,0,cs>>>(c,ids,steps,0,f.bits);
-    flash::gpu(cudaMemcpyAsync(f.forecast,f.bits,bytes,cudaMemcpyDeviceToHost,cs));
+    flash::gpu(hipMemcpyAsync(f.forecast,f.bits,bytes,hipMemcpyDeviceToHost,cs));
     flash::publish_ready<<<1,1,0,cs>>>(f.ready_dev);
 }
 void svd_mark_mask(const SvdCache& c,const int* ids,const int* steps,void* cs){
-    flash::cache->enqueue_mask(c,ids,steps,0,1,(cudaStream_t)cs);
+    flash::cache->enqueue_mask(c,ids,steps,0,1,(hipStream_t)cs);
 }
 void svd_resolve_mask(const SvdCache& source,void* cs){
     auto c=source;
-    flash::cache->resolve(c,nullptr,nullptr,0,1,(cudaStream_t)cs);
+    flash::cache->resolve(c,nullptr,nullptr,0,1,(hipStream_t)cs);
 }
 void svd_flush_writes(){
     auto& f=*flash::cache;f.wait();
@@ -374,13 +374,13 @@ void svd_borrow_coordinates(void* base,const SvdCache& layout){
     int total=layout.sealed*12*flashkv::count;
     if(!total)return;
     auto start=std::chrono::steady_clock::now();
-    flash::gpu(cudaDeviceSynchronize());
+    flash::gpu(hipDeviceSynchronize());
     for(int first=0;first<total;first+=flash::stage){
         int n=std::min(flash::stage,total-first);
         f.disk.batch(f.host,&first,1,1,false,n*flashkv::sector);
-        flash::gpu(cudaMemcpy(f.dev,f.host,n*flashkv::sector,cudaMemcpyHostToDevice));
+        flash::gpu(hipMemcpy(f.dev,f.host,n*flashkv::sector,hipMemcpyHostToDevice));
         flash::restore_rows<<<n,256>>>(f.dev,f.loan,layout.coordinate_rows,first);
-        flash::gpu(cudaDeviceSynchronize());
+        flash::gpu(hipDeviceSynchronize());
     }
     fprintf(stderr,"FlashKV restore segments=%d bytes=%llu ms=%.3f\n",layout.sealed,
         (unsigned long long)total*flashkv::sector,
@@ -388,7 +388,7 @@ void svd_borrow_coordinates(void* base,const SvdCache& layout){
 }
 void svd_return_coordinates(){
     auto& f=*flash::cache;
-    flash::gpu(cudaDeviceSynchronize());
+    flash::gpu(hipDeviceSynchronize());
     svd_flush_writes();
     f.loan=nullptr;
     fprintf(stderr,"FlashKV resident calls=%lld writes=%lld warmed=%lld prompt_disk_misses_cumulative=%lld\n",
@@ -402,10 +402,10 @@ __global__ void previous_step(const int* in,int* out){
     out[kStepPos]=n-1;out[kStepNKv]=n;out[kStepNBid]=n/4;out[kStepWidth]=min(n,2051);
 }
 const int* svd_previous_step(const int* in,void* stream){
-    previous_step<<<1,1,0,(cudaStream_t)stream>>>(in,flash::cache->dst);
+    previous_step<<<1,1,0,(hipStream_t)stream>>>(in,flash::cache->dst);
     return flash::cache->dst;
 }
 void svd_predict_read(const SvdCache& c,const int* ids,const int* steps,void* cs){
-    flash::cache->predict(c,ids,steps,(cudaStream_t)cs);
+    flash::cache->predict(c,ids,steps,(hipStream_t)cs);
 }
 #endif

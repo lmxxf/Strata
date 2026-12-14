@@ -1,4 +1,13 @@
-# SVD-FlashKV / Windows CUDA experiment
+# SVD-FlashKV / Windows CUDA and HIP
+
+**v0.3:** Windows HIP supports the same 13-piece graph and resident prompt loan. Leave prediction disabled. On an RX 9070 XT, resident SVD was faster at both lengths. See [raw receipts](hip-results.json) and DevHistory.md.
+
+From an isolated checkout below the Windows lab directory, use the packaged HIP engine with its matching ROCm DLLs and kernel archives. The existing svd-inputs and Strata-data live beside the checkout. The runner creates a new output folder per case, writes guard and engine logs, and fails on token mismatch.
+
+    python experiments/svd-nvme/hip_bench.py --engine dist/strata-windows-x64-hip/strata.exe 8k threshold 256k 1m
+    python experiments/svd-nvme/report.py hip-results 256k-resident 256k-ssd 1m-resident 1m-ssd
+
+The remainder describes the earlier CUDA campaigns.
 
 **v0.2:** The default launcher keeps KV on GPU. Add `--kv-ssd [DIR]` to the Windows CUDA launcher or `--kv-svd-ssd DIR` to the native engine to enable the 13-piece graph with time sharing. The engine defaults to 512 MiB and no prediction. The phase tables below are historical; the original phase-2 pieces mode predates automatic time sharing. Use the experiment branch commit `fd108851d` to reproduce that historical no-swap control.
 

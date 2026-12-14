@@ -26,24 +26,24 @@ int main(int argc,char** argv){
     std::mt19937 rng(391);
     auto data=[&](int n){std::vector<float> v(n);for(auto& f:v)f=float(int(rng()%4096)-2048)/2048;return upload(v);};
     void* loan=nullptr;
-    check(cudaMalloc(&loan,size_t(12)*4*4096*290));
+    check(hipMalloc(&loan,size_t(12)*4*4096*290));
     svd_borrow_coordinates(loan,b[0]);
     for(int n:{4096,4096,4030,7}){
         for(int i=0;i<12;++i){
             auto k=data(n*512),v=data(n*512);
             for(auto c:{x[i],y[i]})require(svd_append(*c,k,v,n,nullptr,err));
-            check(cudaFree(k));check(cudaFree(v));
+            check(hipFree(k));check(hipFree(v));
         }
         if(n==7)break;
         if(n==4030){for(auto c:{x,y})for(int i=0;i<12;++i)require(svd_seal(*c[i],nullptr,err));}
         else for(auto c:{x,y})require(svd_seal_many(c,12,nullptr,err));
     }
     svd_return_coordinates();
-    check(cudaMemset(loan,0xff,size_t(12)*4*4096*290));
+    check(hipMemset(loan,0xff,size_t(12)*4*4096*290));
     svd_borrow_coordinates(loan,b[0]);
     size_t compared=0;
     for(int n:{64,1}){
-        if(n==1){svd_return_coordinates();check(cudaFree(loan));}
+        if(n==1){svd_return_coordinates();check(hipFree(loan));}
         constexpr int cap=2048;
         std::vector<int> ids(n*cap),steps(n*kStepCount);
         for(int j=0;j<n;++j){
@@ -61,12 +61,12 @@ int main(int argc,char** argv){
             std::vector<float> got,hot;
             if(n==1){
                 svd_piecewise=true;
-                cudaStream_t cs;check(cudaStreamCreateWithFlags(&cs,cudaStreamNonBlocking));
+                hipStream_t cs;check(hipStreamCreateWithFlags(&cs,hipStreamNonBlocking));
                 auto record=[&](auto fn){
-                    cudaGraph_t graph;cudaGraphExec_t exec;
-                    check(cudaStreamBeginCapture(cs,cudaStreamCaptureModeThreadLocal));
-                    fn();check(cudaStreamEndCapture(cs,&graph));
-                    check(cudaGraphInstantiate(&exec,graph,0));check(cudaGraphDestroy(graph));
+                    hipGraph_t graph;hipGraphExec_t exec;
+                    check(hipStreamBeginCapture(cs,hipStreamCaptureModeThreadLocal));
+                    fn();check(hipStreamEndCapture(cs,&graph));
+                    check(hipGraphInstantiateWithFlags(&exec,graph,0));check(hipGraphDestroy(graph));
                     return exec;
                 };
                 auto mark=record([&]{
@@ -76,12 +76,12 @@ int main(int argc,char** argv){
                 auto attend=record([&]{require(svd_attend(b[i],q,di,ds,cap,1,o,cs,err));});
                 for(auto* result:{&got,&hot}){
                     if(argc==3)svd_lens_arm(b[i]);
-                    check(cudaGraphLaunch(mark,cs));check(cudaStreamSynchronize(cs));
+                    check(hipGraphLaunch(mark,cs));check(hipStreamSynchronize(cs));
                     svd_resolve_mask(b[i],cs);
-                    check(cudaGraphLaunch(attend,cs));check(cudaStreamSynchronize(cs));
+                    check(hipGraphLaunch(attend,cs));check(hipStreamSynchronize(cs));
                     *result=download(o,size);
                 }
-                check(cudaGraphExecDestroy(mark));check(cudaGraphExecDestroy(attend));check(cudaStreamDestroy(cs));
+                check(hipGraphExecDestroy(mark));check(hipGraphExecDestroy(attend));check(hipStreamDestroy(cs));
             }else {got=run(b[i]);hot=run(b[i]);}
             if(memcmp(ref.data(),hot.data(),size*4))return 2;
             for(int j=0;j<size;++j)if(!std::isfinite(ref[j])||memcmp(&ref[j],&got[j],4)){
@@ -89,7 +89,7 @@ int main(int argc,char** argv){
             }
             compared+=2*size;
         }
-        for(void* p:{(void*)guess,(void*)di,(void*)ds,(void*)q,(void*)o})check(cudaFree(p));
+        for(void* p:{(void*)guess,(void*)di,(void*)ds,(void*)q,(void*)o})check(hipFree(p));
     }
     for(auto c:{x,y})for(int i=0;i<12;++i)svd_cache_free(*c[i]);
     printf("PASS %zu finite floats, 0-bit diff\n",compared);

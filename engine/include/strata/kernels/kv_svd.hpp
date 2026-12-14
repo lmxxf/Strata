@@ -48,7 +48,7 @@ inline uint64_t svd_capacity_bytes(const SvdCache& c) {
     const uint64_t rows=c.coordinate_rows,bases=uint64_t(c.segments)*c.rank;
     return 2*(rows*c.rank+bases*kSvdWidth+2*(rows+bases));
 }
-#if defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(_WIN32)
 void svd_disk_report();
 void svd_flush_writes();
 void svd_borrow_coordinates(void* base,const SvdCache& layout);

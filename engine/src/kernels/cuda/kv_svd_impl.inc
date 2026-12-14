@@ -1,4 +1,4 @@
-#if defined(_WIN32) && !defined(__HIPCC__)
+#if defined(_WIN32)
 #define STRATA_FLASH_WIN
 #include <chrono>
 #include <thread>
@@ -339,8 +339,8 @@ bool svd_attend(const SvdCache& source,const float* q,const int32_t* ids,const i
             if(!svd_piecewise||queries!=1){err="FlashKV: invalid capture";return false;}
             flash::cache->upload(c);
         }else if(flash::cache->loan){
-            flash::cache->full_prompt(c,ids,steps,cap,queries,(cudaStream_t)stream);
-        }else flash::cache->resolve(c,ids,steps,cap,queries,(cudaStream_t)stream);
+            flash::cache->full_prompt(c,ids,steps,cap,queries,(hipStream_t)stream);
+        }else flash::cache->resolve(c,ids,steps,cap,queries,(hipStream_t)stream);
     }
 #endif
     bool auto_plan=std::getenv("STRATA_SVD_AUTO")!=nullptr;
