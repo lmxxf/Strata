@@ -1,6 +1,6 @@
 # SVD-FlashKV / Windows CUDA and HIP
 
-**v0.3:** Windows HIP supports the same 13-piece graph and resident prompt loan. Leave prediction disabled. On an RX 9070 XT, resident SVD was faster at both lengths. See [raw receipts](hip-results.json) and DevHistory.md.
+**v0.2:** Windows HIP supports the same 13-piece graph and resident prompt loan. Leave prediction disabled. On an RX 9070 XT, resident SVD was faster at both lengths. See [raw receipts](hip-results.json) and DevHistory.md.
 
 From an isolated checkout below the Windows lab directory, use the packaged HIP engine with its matching ROCm DLLs and kernel archives. The existing svd-inputs and Strata-data live beside the checkout. The runner creates a new output folder per case, writes guard and engine logs, and fails on token mismatch.
 
@@ -9,7 +9,7 @@ From an isolated checkout below the Windows lab directory, use the packaged HIP 
 
 The remainder describes the earlier CUDA campaigns.
 
-**v0.2:** The default launcher keeps KV on GPU. Add `--kv-ssd [DIR]` to the Windows CUDA launcher or `--kv-svd-ssd DIR` to the native engine to enable the 13-piece graph with time sharing. The engine defaults to 512 MiB and no prediction. The phase tables below are historical; the original phase-2 pieces mode predates automatic time sharing. Use the experiment branch commit `fd108851d` to reproduce that historical no-swap control.
+The default launcher keeps KV on GPU. Add `--kv-ssd [DIR]` to the Windows CUDA or HIP launcher or `--kv-svd-ssd DIR` to the native engine to enable the 13-piece graph with time sharing. The engine defaults to 512 MiB and no prediction. The phase tables below are historical; the original phase-2 pieces mode predates automatic time sharing. Use the experiment branch commit `fd108851d` to reproduce that historical no-swap control.
 
 Use a separate Windows lab checkout under C:\Strata-Lab, e.g. build-svd-nvme.
 The existing Q2_0 pack, cuda-plan.json, svd-inputs and Python environment are read in place.
@@ -43,8 +43,9 @@ Phase-one modes capture, eager, ssd and predict remain available.
   next index mask and queues misses before the next graph. No host nodes.
   A layer-local device map is patched by installs, with slot and sector in
   the padding of each uploaded sector. On all hits there is no upload.
-  --no-capture or explicitly enabling prediction selects the eager fallback.
-  Both keep the normal CPU expert pool. No prediction in the pieces mode.
+  Windows HIP supports --no-capture for the full-VRAM control only.
+  --kv-svd-lens FILE keeps all 13 graphs and uses the existing CPU expert pool.
+  The older --kv-svd-ssd-prefetch 1 eager predictor remains CUDA-only.
 * --kv-svd-ssd-mib 256 is one 65536-slot second-chance clock, all layers.
   Capacity must cover a layer's worst-case union of selected sectors, including
   padding. For 1M + 512 use at least 344 MiB (choose 512). Persistent basis and
@@ -250,3 +251,19 @@ The validation-selected predictor is disabled by default. It increased
 read traffic and reduced throughput on both long workloads. The two
 new flags are independent of the legacy eager predictor; leave the legacy
 flag at zero. No accuracy or speed extrapolation to other models or GPUs.
+
+### HIP lens controls (v0.2)
+
+Place the frozen Phase 4 weights on the lab host. Keep the original
+hip-results.json alongside hip_bench.py for exact baseline comparisons.
+Use an empty output directory for the new runs.
+
+    python experiments/svd-nvme/hip_bench.py --engine dist/strata-windows-x64-hip/strata.exe --lens projection.bf16 --output lens-runs 8k 256k 1m
+
+8K runs resident, lens and eager with a follow-up. 256K runs eager and
+lens; 1M runs lens. Long runs match the original resident input manifest
+and all 120 answer IDs. See lens_campaign in hip-results.json for raw
+receipts and engine counters. Early completion includes empty prefetches.
+HIP lens throughput was below the prior no-prediction SSD runs at both
+lengths. Keep prediction off for normal use. Local 4 KiB randomized IO
+measurements are in hip-io-results.txt.

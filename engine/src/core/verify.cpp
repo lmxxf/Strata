@@ -2691,7 +2691,7 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
         }
         stamp(l, 16, grp);
         const bool q8_ffn = gr_read_group(1, true, inj_, inj2_);   // true: nat_xq_ holds the MoE input's q8_1 (STRATA_QFUSE)
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
         // Same FFN input as the calibration tap. Prediction is in the current
         // graph; its scratch is dead before the true query overwrites it.
         if(!svd_lens.empty() && (l%4==1 || l%4==2)){
@@ -4065,7 +4065,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
                 return false;
             }
         }
-#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32) && !defined(STRATA_USE_HIP)
+#if defined(STRATA_HAVE_SVD_INT8) && defined(_WIN32)
         if(!svd_lens.empty())svd_lens_arm(ss.qsa_states[0].svd);
 #endif
         if(svd_eager){

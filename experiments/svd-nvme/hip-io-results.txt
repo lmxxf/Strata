@@ -1,0 +1,4 @@
+QD=1 batch_p50_us=65.20 batch_p95_us=77.30 amort_us=73.305 IOPS=13642 MiB/s=53.29
+QD=8 batch_p50_us=103.90 batch_p95_us=142.20 amort_us=13.935 IOPS=71761 MiB/s=280.32
+QD=32 batch_p50_us=251.90 batch_p95_us=308.20 amort_us=8.345 IOPS=119837 MiB/s=468.11
+QD=64 batch_p50_us=451.40 batch_p95_us=501.20 amort_us=7.108 IOPS=140683 MiB/s=549.54

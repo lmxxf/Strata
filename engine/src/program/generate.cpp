@@ -5187,8 +5187,8 @@ int main(int argc, char** argv) {
         if(!o.ssd_dir.empty() || o.no_capture) {
 #if defined(_WIN32)
 #if defined(STRATA_USE_HIP)
-            if(o.no_capture || o.ssd_predict || !o.lens_path.empty()){
-                std::fprintf(stderr,"HIP FlashKV requires graph capture and prediction off\n");return 2;
+            if(o.ssd_predict || (o.no_capture && !o.ssd_dir.empty())){
+                std::fprintf(stderr,"HIP FlashKV requires graph capture; use --kv-svd-lens for projection prefetch\n");return 2;
             }
 #endif
             using namespace strata::kernels;
@@ -5208,7 +5208,7 @@ int main(int argc, char** argv) {
             o.no_capture=false;
             std::fprintf(stderr,"SVD verifier: graph=%s, SSD=%d, swap=%d, predict=%d, lens=%d, pool=%d MiB\n",svd_piecewise?"piecewise":"off",!svd_disk.empty(),int(o.svd_swap),int(svd_predict),!svd_lens.empty(),svd_pool_mib);
 #else
-            std::fprintf(stderr,"Eager SVD requires Windows CUDA\n"); return 2;
+            std::fprintf(stderr,"Eager SVD requires Windows CUDA or HIP\n"); return 2;
 #endif
         }
         if(!std::isfinite(o.kv_svd_budget) || o.kv_svd_budget<0.0625 || o.kv_svd_budget>0.25 ||

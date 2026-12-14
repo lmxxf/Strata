@@ -111,7 +111,12 @@ struct Cache {
         gpu(hipMemcpy(projection,v.data(),v.size()*2,hipMemcpyHostToDevice));
         gpu(hipHostMalloc(&forecast,((stride+31)/32)*4,hipHostMallocDefault));
         void* host_word=nullptr;
-        gpu(hipHostMalloc(&host_word,64,hipHostMallocMapped));
+        unsigned flags=hipHostMallocMapped;
+#ifdef __HIPCC__
+        // WDDM mapped doorbells must be coherent across GPU stores and CPU polling.
+        flags|=hipHostMallocCoherent;
+#endif
+        gpu(hipHostMalloc(&host_word,64,flags));
         ready_host=(volatile LONG*)host_word;
         gpu(hipHostGetDevicePointer((void**)&ready_dev,host_word,0));
         pred.reserve(1024);
