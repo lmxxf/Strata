@@ -16,7 +16,7 @@ __global__ void sparse_scores(SvdCache c,const float* q,const __half* projected,
     for(int i=t;i<16*width;i+=128){int h=i/width,r=i%width;sm.q[h][r]=h<12?(Tail?__float2half(q[(size_t(qi)*H+group*12+h)*HD+r]):projected[(base+h)*PR+r]):__float2half(0.f);}
     __syncthreads();
     for(int first=lo;first<hi;first+=16){int m=min(16,hi-first);
-        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[cr*c.rank+r])*__half2float(((__half*)c.sak)[cr]):0.f);}sm.coord[row][r]=__float2half(v);}
+        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_k)[local*D+group*HD+r]):(r<c.rank?float(c.ak[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sak)[resident_row(c,cr)]):0.f);}sm.coord[row][r]=__float2half(v);}
         __syncthreads();
         if(warp==0){SvdMmaTile acc;acc.clear();for(int r0=0;r0<width;r0+=16){for(int i=lane;i<256;i+=32)sm.b[i]=sm.coord[i%16][r0+i/16];
 #ifdef __HIPCC__
@@ -49,7 +49,7 @@ __global__ void sparse_values(SvdCache c,const float* probabilities,const int32_
     SvdMmaTile acc[tiles];for(int k=0;k<tiles;++k)acc[k].clear();
     for(int first=lo;first<hi;first+=16){int m=min(16,hi-first);
         for(int i=t;i<256;i+=128){int h=i/16,j=i%16;sm.p[h][j]=__float2half(h<12&&j<m?probabilities[(size_t(qi)*H+group*12+h)*cap+first+j]:0.f);}
-        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[cr*c.rank+r])*__half2float(((__half*)c.sav)[cr]):0.f);}sm.coord[row][r]=__float2half(v);}
+        for(int i=t;i<16*width;i+=128){int row=i/width,r=i%width;float v=0;if(row<m){int local=selected[first+row]-start;size_t cr=coordinate_base(seg,start)+local;v=Tail?__half2float(((__half*)c.tail_v)[local*D+group*HD+r]):(r<c.rank?float(c.av[resident_row(c,cr)*c.rank+r])*__half2float(((__half*)c.sav)[resident_row(c,cr)]):0.f);}sm.coord[row][r]=__float2half(v);}
         __syncthreads();
         for(int k=0;k<tiles;++k){int r0=warp*16+k*64;if(r0<width)acc[k].madd(&sm.p[0][0],24,&sm.coord[0][r0],stride);}
         __syncthreads();

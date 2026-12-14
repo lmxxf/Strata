@@ -5187,6 +5187,24 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     core::NativeDense::hc_bf16_release(m.cs, 0, 0);
                     core::NativeDense::hc_bf16_release(m.cs, 1, 0);
                 }
+#if defined(_WIN32) && defined(STRATA_HAVE_SVD_INT8) && !defined(STRATA_USE_HIP)
+                // Opt-in calibration only. Files are separate by layer and split.
+                static const char* lens_dir=std::getenv("STRATA_LENS_DUMP");
+                auto lens_dump=[&](const char* name,const void* ptr,size_t bytes,bool append=true){
+                    if(!lens_dir || !bytes)return;
+                    std::vector<unsigned char> buf(bytes);
+                    if(cudaMemcpyAsync(buf.data(),ptr,bytes,cudaMemcpyDeviceToHost,m.cs)!=cudaSuccess ||
+                       cudaStreamSynchronize(m.cs)!=cudaSuccess)throw std::runtime_error("lens D2H failed");
+                    auto path=std::string(lens_dir)+"/"+name+std::to_string(l)+".bin";
+                    auto f=std::fopen(path.c_str(),append?"ab":"wb");
+                    if(!f || std::fwrite(buf.data(),1,bytes,f)!=bytes || std::fclose(f))
+                        throw std::runtime_error("lens dump failed");
+                };
+                if(lens_dir && half==1 && (l%4==1 || l%4==2))
+                    lens_dump("x",m.mixed_bf,size_t(T)*N*2);
+                if(lens_dir && half==0 && l%4==3 && l<47 && !std::getenv("STRATA_LENS_TRAIN"))
+                    lens_dump("prev",m.mixed_bf,size_t(T)*N*2);
+#endif
                 if (half == 0 && !core::is_qsa_layer(g, l)) {
                     // ======================= GDN =======================
                     const core::WeightRef *wqkv = need(v, "attn_qkv.weight", err), *wg = need(v, "attn_gate.weight", err),
@@ -5339,6 +5357,15 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                         rope(m.q, T, kNHead, kHeadDim, kQW, p0, strata::kernels::rope_scaling(), m.cs);
                     }
                     if (st.kv_rot) strata::kernels::fwht256_inplace_cuda(m.q, T * kNHead, m.cs);
+#if defined(_WIN32) && defined(STRATA_HAVE_SVD_INT8) && !defined(STRATA_USE_HIP)
+                    if(lens_dir){
+                        lens_dump("q",m.q_idx,size_t(T)*512*4);
+                        if(!p0){
+                            lens_dump("w",wiq->data,512*2560*2,false);
+                            lens_dump("norm",wiqn->data,128*4,false);
+                        }
+                    }
+#endif
                     if (qsa_fuse_nr()) {
                         rms_rope_rows(m.q_idx, kIdxQW, kIdxK, m.q_idx, kIdxQW, (const float*) wiqn->data, T, kIdxQHeads, kIdxK, EPS, p0, strata::kernels::rope_scaling(), m.cs);
                     } else {
@@ -5376,6 +5403,16 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                         give_back(consumed);
                         break;
                     }
+#if defined(_WIN32) && defined(STRATA_HAVE_SVD_INT8) && !defined(STRATA_USE_HIP)
+                    if(lens_dir && !std::getenv("STRATA_LENS_TRAIN")){
+                        lens_dump("rot",m.q_idx,size_t(T)*512*4);
+                        lens_dump("keys",st.idx_pooled+(p0/4)*128,size_t((p0+T)/4-p0/4)*128*4);
+                        if(l==3){
+                            lens_dump("cos",st.cos_tab+p0*32,size_t(T)*32*4);
+                            lens_dump("sin",st.sin_tab+p0*32,size_t(T)*32*4);
+                        }
+                    }
+#endif
                     pt.mark(kPfQsaSel, cs);
 #if !defined(STRATA_GPU_METAL)
                     // STRATA_SELECT_TWO_PASS=1 (qsa_two_pass.hpp): the tensor-core scorer's calls whose last query has

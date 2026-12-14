@@ -1,0 +1,9 @@
+FlashKV lens: 12 BF16 matrices, mapped notification, 13 graphs
+FlashKV global slots=1536 pinned=39149568 bytes stride=1368
+FlashKV resident calls=0 writes=36 warmed=0 prompt_disk_misses_cumulative=0
+FlashKV restore segments=3 bytes=50429952 ms=19.570
+FlashKV resident calls=24 writes=0 warmed=10236 prompt_disk_misses_cumulative=0
+FlashKV lens published=24 completed_before_resolve=0
+FlashKV prompt calls=0 hit=0 miss=0 predicted=0 useful=0
+FlashKV decode calls=24 hit=10236 miss=10236 predicted=5868 useful=4428
+PASS 9584640 finite floats, 0-bit diff

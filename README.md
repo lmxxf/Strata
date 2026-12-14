@@ -57,6 +57,19 @@ Windows 自动选择 CUDA/HIP，也可传 `--backend cuda` 或 `--backend hip`�
 默认配置为双头联合 SVD、INT8 坐标与基底、16% 满块预算（r=143）、尺度重分配和 YaRN 4×。
 这是单用户文本预设：MTP 文件自动准备，但当前不启用推测解码或持久 KV 会话快照。
 
+## v0.2 可选 SSD KV（仅 Windows CUDA）
+
+[`v0.1`](https://github.com/lmxxf/Strata/tree/v0.1) 对应第 391 期全显存 SVD-INT8，含 RDNA 3/4。[`v0.2`](https://github.com/lmxxf/Strata/tree/v0.2) 增加 SVD-FlashKV。**不加开关，主 KV 仍全部驻留显存。** HIP 和 Linux 请使用默认模式。
+
+在 Windows 上选择以下任一命令，指定可写的本地 NVMe 目录。省略目录时使用数据目录下的 `kv-cache`，1M 预设请为临时文件额外留出至少 5 GiB 空间。
+
+```powershell
+.\run-1m-16g.bat --kv-ssd
+.\run-1m-16g.bat --kv-ssd "D:\Strata Cache" --kv-svd-ssd-mib 512
+```
+
+已有原生 CUDA 服务命令可追加 `--kv-svd-ssd DIR`，热池默认 512 MiB。限 4K 段、r=143、单卡原生文本服务。新增输入达 4,096 词时优先借用专家槽驻留潜坐标，槽位不足回退流式；短追问按需读盘。解码用 13 段 CUDA Graph，跨层预测默认关闭。此模式用于显存紧张的长上下文；首轮总耗时可能增加。见[实验记录与复现方法](experiments/svd-nvme/README.md)。
+
 ## 首次 CUDA 移植结果（历史记录）
 
 客厅主机：Core Ultra 9 285H、RTX 5090 32GB、64GB RAM，实测 PCIe 4.0 ×4、H2D 6.9 GB/s。

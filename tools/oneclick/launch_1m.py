@@ -20,7 +20,10 @@ def bootstrap():
     envdir=ROOT/'.venv-1m';python=envdir/('Scripts/python.exe' if WIN else 'bin/python')
     if not python.exists():venv.EnvBuilder(with_pip=True).create(envdir)
     run([python,'-m','pip','install','-r',ROOT/'terminal/requirements.txt'])
-    os.execv(str(python),[str(python),str(Path(__file__).resolve()),*sys.argv[1:]])
+    cmd=[str(python),str(Path(__file__).resolve()),*sys.argv[1:]]
+    # Windows execv can return control to the batch caller before setup finishes.
+    if WIN:raise SystemExit(subprocess.call(cmd))
+    os.execv(str(python),cmd)
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--backend',choices=['auto','cuda','hip'],default='auto')
@@ -28,13 +31,25 @@ p.add_argument('--svd-segment',type=int,choices=[4096,8192,16384],default=4096,h
 p.add_argument('--hip-arch',choices=ARCHS,help='Override automatic HIP target detection (e.g. gfx1100 for RX 7900)')
 p.add_argument('--data-dir',type=Path);p.add_argument('--engine',type=Path)
 p.add_argument('--port',type=int,default=8080);p.add_argument('--prepare-only',action='store_true')
+p.add_argument('--kv-ssd','--kv-svd-ssd',nargs='?',const='',metavar='DIR',
+               help='Opt in to Windows CUDA FlashKV (default directory: DATA/kv-cache; otherwise all KV stays on GPU)')
+p.add_argument('--kv-svd-ssd-mib',type=int,metavar='MIB',help='FlashKV sector pool (default 512 MiB)')
 a=p.parse_args()
+if a.kv_ssd is not None:
+    if not WIN or a.backend=='hip' or a.hip_arch:
+        p.error('--kv-ssd requires Windows CUDA. HIP and Linux support the default GPU-only KV preset.')
+    if a.svd_segment!=4096:p.error('--kv-ssd requires --svd-segment 4096')
+    if a.kv_svd_ssd_mib is not None and not 344<=a.kv_svd_ssd_mib<=4096:
+        p.error('The 1M preset requires a 344–4096 MiB SSD sector pool.')
+elif a.kv_svd_ssd_mib is not None:
+    p.error('--kv-svd-ssd-mib requires --kv-ssd')
 if WIN:
     lock_dir=Path(os.environ.get('LOCALAPPDATA') or str(Path.home()/'AppData/Local'))/'Strata'
     lock_dir.mkdir(parents=True,exist_ok=True)
     try:
         with (lock_dir/'svd-gpu.lock').open('a+b'):pass
     except PermissionError:
+        if a.kv_ssd is not None:raise SystemExit('Stop the running GPU service before starting with --kv-ssd.')
         if (STATE/'service-ready.json').exists():
             try:
                 with urllib.request.urlopen(f'http://127.0.0.1:{a.port}/v1/models',timeout=2) as response:existing=json.load(response)
@@ -53,6 +68,7 @@ backend=a.backend
 if backend=='auto':
     import shutil
     backend='cuda' if WIN and shutil.which('nvidia-smi') else 'hip'
+if a.kv_ssd is not None and backend!='cuda':p.error('--kv-ssd requires Windows CUDA; detected HIP.')
 if backend=='cuda' and not WIN:raise SystemExit('The CUDA one-click builder currently targets Windows; use the normal CUDA build on Linux.')
 if a.hip_arch and backend!='hip':raise SystemExit('--hip-arch requires the HIP backend; pass --backend hip.')
 arch=a.hip_arch
@@ -165,6 +181,12 @@ print('MTP assets are cached. This SVD preset currently uses exact one-token dec
 ram_budget=max(4,min(32,int(psutil.virtual_memory().available/(1<<30))-6))
 pool_workers=max(1,min(15,(psutil.cpu_count(logical=False) or psutil.cpu_count() or 2)-1))
 args=gpu_args+['--pack',str(pack),'--native',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf'),'--ple-gguf',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf'),'--expert-profile',str(ROOT/'terminal/data/expert-profile.bin'),'--expert-cache','auto','--resident-budget-gib',str(ram_budget),'--prefill','4096','--spec','2','--lookup-max-t','0','--suffix-draft','0','--short-read','0','--max-context','1049088','--kv','svd-int8','--kv-svd-budget','0.16','--kv-svd-balance','--rope-scaling','yarn','--rope-scale','4','--yarn-orig-ctx','262144','--pool-workers',str(pool_workers),'--vram-reserve-mib','512','--adapt-every','0']
+if a.kv_ssd is not None:
+    cache_dir=Path(a.kv_ssd).expanduser().resolve() if a.kv_ssd else data/'kv-cache'
+    pool=a.kv_svd_ssd_mib or 512
+    cache_dir.mkdir(parents=True,exist_ok=True)
+    args+=['--kv-svd-ssd',str(cache_dir),'--kv-svd-ssd-mib',str(pool)]
+    print(f'FlashKV enabled: {cache_dir}, {pool} MiB, 13 graphs, 4096-token swap, prediction off.',flush=True)
 config=dict(exe=str(engine),args=args,cwd=str(ROOT),tokenizer=str(pack/'tokenizer'),model_name='qwen3.8-flash-next-svd-1m',log=str(STATE/'engine.log'),lib_dirs=([str(Path(probe_env['CUDA_PATH'])/'bin'),str(Path(probe_env['CUDA_PATH'])/'bin/x64')] if backend=='cuda' else [str(engine.parent/'rocm/bin')]) if WIN else (json.loads((STATE/'linux-libraries.json').read_text()) if (STATE/'linux-libraries.json').exists() else []),port=a.port,backend=backend,env={'STRATA_ROUTE_TAIL_SKIP':'0','STRATA_KVA':'0','STRATA_ROUTE_PRIOR':'0'})
 if backend=='cuda':config['env']['STRATA_SVD_AUTO']='1'
 config_file=STATE/'server.json';config_file.write_text(json.dumps(config,indent=2),encoding='utf-8')
