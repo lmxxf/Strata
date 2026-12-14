@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse,hashlib,importlib.util,json,os,platform,re,subprocess,sys,time,urllib.request,venv
 from pathlib import Path
+from hip_target import ARCHS, configure_sdk, detect, device_match, load_setup
 ROOT=Path(__file__).resolve().parents[2]
 WIN=os.name=='nt'
 STATE=ROOT/'.strata-1m'
@@ -24,6 +25,7 @@ def bootstrap():
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--backend',choices=['auto','cuda','hip'],default='auto')
 p.add_argument('--svd-segment',type=int,choices=[4096,8192,16384],default=4096,help='Experimental compression segment; prefill stays 4096 and 16%% rank stays 143')
+p.add_argument('--hip-arch',choices=ARCHS,help='Override automatic HIP target detection (e.g. gfx1100 for RX 7900)')
 p.add_argument('--data-dir',type=Path);p.add_argument('--engine',type=Path)
 p.add_argument('--port',type=int,default=8080);p.add_argument('--prepare-only',action='store_true')
 a=p.parse_args()
@@ -52,9 +54,12 @@ if backend=='auto':
     import shutil
     backend='cuda' if WIN and shutil.which('nvidia-smi') else 'hip'
 if backend=='cuda' and not WIN:raise SystemExit('The CUDA one-click builder currently targets Windows; use the normal CUDA build on Linux.')
-if WIN and backend=='hip':
-    names=subprocess.check_output(['powershell','-NoProfile','-Command','Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name'],encoding='utf-8',errors='replace')
-    if not any(n in names for n in ('9070','R9700')):raise SystemExit('This preset currently builds for RX 9070 / 9070 XT / R9700 (gfx1201).')
+if a.hip_arch and backend!='hip':raise SystemExit('--hip-arch requires the HIP backend; pass --backend hip.')
+arch=a.hip_arch
+if backend=='hip' and not a.engine:
+    setup=load_setup(ROOT)
+    arch=arch or detect(setup)
+    print(f'HIP build target: {arch}',flush=True)
 
 def fingerprint():
     h=hashlib.sha256()
@@ -69,11 +74,11 @@ def build_engine():
     receipt=STATE/'build.json';digest=fingerprint()
     if receipt.exists():
         old=json.loads(receipt.read_text(encoding='utf-8'))
-        if old.get('backend','hip')==backend and old.get('segment',4096)==a.svd_segment and old.get('source')==digest and Path(old['engine']).exists() and old.get('engine_sha256')==hashlib.sha256(Path(old['engine']).read_bytes()).hexdigest():return Path(old['engine'])
+        if old.get('backend','hip')==backend and old.get('hip_arch')==arch and old.get('segment',4096)==a.svd_segment and old.get('source')==digest and Path(old['engine']).exists() and old.get('engine_sha256')==hashlib.sha256(Path(old['engine']).read_bytes()).hexdigest():return Path(old['engine'])
     run([sys.executable,'-m','pip','install','cmake','ninja'])
     env=os.environ.copy()
     env['PATH']=str(Path(sys.executable).parent)+os.pathsep+env.get('PATH','')
-    env.update(STRATA_HIP_ARCHS='gfx1201',STRATA_NO_VISION='1',STRATA_NO_SPLIT='1',CMAKE_BUILD_PARALLEL_LEVEL='4',STRATA_CMAKE_EXTRA=f'-DSTRATA_ENABLE_SVD_INT8=ON -DSTRATA_SVD_SEGMENT={a.svd_segment}')
+    env.update(STRATA_NO_VISION='1',STRATA_NO_SPLIT='1',CMAKE_BUILD_PARALLEL_LEVEL='4',STRATA_CMAKE_EXTRA=f'-DSTRATA_ENABLE_SVD_INT8=ON -DSTRATA_SVD_SEGMENT={a.svd_segment}')
     if WIN and backend=='cuda':
         from cuda_windows import build
         build_dir=STATE/('build-cuda' if a.svd_segment==4096 else f'build-cuda-seg{a.svd_segment}')
@@ -88,28 +93,24 @@ def build_engine():
         vs=subprocess.check_output([str(vswhere),'-latest','-products','*','-requires','Microsoft.VisualStudio.Component.VC.Tools.x86.x64','-property','installationPath'],text=True).strip() if vswhere.exists() else ''
         if not vs:
             run(['winget','install','--exact','--id','Microsoft.VisualStudio.2022.BuildTools','--silent','--accept-package-agreements','--accept-source-agreements','--override','--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --norestart'])
-        sdk=lab/'Strata/.rocm-win'
-        if sdk.exists():env.update(ROCM_VENV=str(sdk),STRATA_ROCM_KEEP='1')
-        build=STATE/'build'
-        prior=lab/'build-svd/CMakeCache.txt'
-        if ROOT==lab/'Strata-svd' and prior.exists() and 'STRATA_ENABLE_SVD_INT8:BOOL=ON' in prior.read_text(encoding='utf-8'):
-            build=prior.parent # rebuild incrementally from this same source tree
+        env['STRATA_HIP_ARCHS']=arch
+        configure_sdk(env,ROOT,lab,arch)
+        # build_windows.bat skips configure when build.ninja already exists.
+        build=STATE/f'build-{arch}-{a.svd_segment}'
         env['BUILD_DIR']=str(build);env['DIST_DIR']=str(STATE/'dist')
         run(['cmd','/c',ROOT/'terminal/tools/hip/build_windows.bat'],env=env)
         import zipfile
         with zipfile.ZipFile(STATE/'dist/strata-windows-x64-hip.zip') as z:z.extractall(STATE/'engine')
         built=STATE/'engine/strata.exe'
     else:
-        sys.path.insert(0,str(ROOT/'terminal'))
-        spec=importlib.util.spec_from_file_location('strata_setup_1m',ROOT/'terminal/setup.py')
-        setup=importlib.util.module_from_spec(spec);spec.loader.exec_module(setup)
-        rocm,lib_dirs=setup.rocm_root(['gfx1201'])
+        build=STATE/f'build-{arch}-{a.svd_segment}'
+        rocm,lib_dirs=setup.rocm_root([arch])
         (STATE/'linux-libraries.json').write_text(json.dumps(lib_dirs),encoding='utf-8')
         compiler=setup.rocm_clang(rocm)
         if compiler is None:raise SystemExit('ROCm development compiler was not found.')
-        run(['cmake','-S',ROOT/'engine','-B',STATE/'build','-DCMAKE_BUILD_TYPE=Release','-DSTRATA_ENABLE_CUDA=OFF','-DSTRATA_ENABLE_HIP=ON','-DSTRATA_ENABLE_SVD_INT8=ON',f'-DSTRATA_SVD_SEGMENT={a.svd_segment}','-DSTRATA_BUILD_TESTS=OFF','-DSTRATA_BUILD_SPLIT=OFF','-DCMAKE_HIP_ARCHITECTURES=gfx1201',f'-DCMAKE_HIP_COMPILER={compiler}',f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}',f'-DCMAKE_PREFIX_PATH={rocm};'+ ';'.join(str(Path(x).parent) for x in lib_dirs)])
-        run(['cmake','--build',STATE/'build','--target','strata','strata-device','-j','4'])
-        built=STATE/'build/strata'
+        run(['cmake','-S',ROOT/'engine','-B',build,'-DCMAKE_BUILD_TYPE=Release','-DSTRATA_ENABLE_CUDA=OFF','-DSTRATA_ENABLE_HIP=ON','-DSTRATA_ENABLE_SVD_INT8=ON',f'-DSTRATA_SVD_SEGMENT={a.svd_segment}','-DSTRATA_BUILD_TESTS=OFF','-DSTRATA_BUILD_SPLIT=OFF',f'-DCMAKE_HIP_ARCHITECTURES={arch}',f'-DCMAKE_HIP_COMPILER={compiler}',f'-DCMAKE_HIP_COMPILER_ROCM_ROOT={rocm}',f'-DCMAKE_PREFIX_PATH={rocm};'+ ';'.join(str(Path(x).parent) for x in lib_dirs)])
+        run(['cmake','--build',build,'--target','strata','strata-device','-j','4'])
+        built=build/'strata'
     if backend=='cuda':
         from cuda_windows import environment
         env=environment()
@@ -118,7 +119,7 @@ def build_engine():
     if not WIN and (STATE/'linux-libraries.json').exists():env['LD_LIBRARY_PATH']=os.pathsep.join(json.loads((STATE/'linux-libraries.json').read_text()))+os.pathsep+env.get('LD_LIBRARY_PATH','')
     help_result=subprocess.run([str(built),'--help'],capture_output=True,text=True,errors='replace',env=env)
     if help_result.returncode or '--kv svd-int8' not in help_result.stdout+help_result.stderr:raise SystemExit('The selected engine does not pass the SVD-enabled startup check.')
-    receipt.write_text(json.dumps(dict(backend=backend,segment=a.svd_segment,source=digest,engine=str(built),engine_sha256=hashlib.sha256(built.read_bytes()).hexdigest()),indent=2),encoding='utf-8')
+    receipt.write_text(json.dumps(dict(backend=backend,hip_arch=arch,segment=a.svd_segment,source=digest,engine=str(built),engine_sha256=hashlib.sha256(built.read_bytes()).hexdigest()),indent=2),encoding='utf-8')
     return built
 
 engine=build_engine()
@@ -134,9 +135,13 @@ if probe.returncode:raise SystemExit('Could not enumerate GPUs. Check the select
 blocks=re.split(r'(?=^device \d+:)',probe.stdout,flags=re.M)
 choices=[]
 for block in blocks:
-    pattern=r'^device (\d+):([^\n]+)\n\s*arch gfx1201, ([0-9.]+) GiB' if backend=='hip' else r'^device (\d+):([^\n]+)\n\s*compute capability [0-9.]+, ([0-9.]+) GiB'
-    match=re.search(pattern,block)
-    if match and 'cannot run:' not in block and float(match[3])>=15:choices.append((int(match[1]),match[2].strip(),float(match[3])))
+    if 'cannot run:' in block:continue
+    if backend=='hip':
+        device=device_match(block,arch)
+    else:
+        match=re.search(r'^device (\d+):([^\n]+)\n\s*compute capability [0-9.]+, ([0-9.]+) GiB',block)
+        device=(int(match[1]),match[2].strip(),float(match[3])) if match else None
+    if device and device[2]>=15:choices.append(device)
 if not choices:raise SystemExit('No supported selected-backend GPU with at least 16 GB was found.\n'+probe.stdout)
 selected=max(choices,key=lambda x:x[2]);gpu_args=[]
 if os.environ.get('HIP_VISIBLE_DEVICES') or os.environ.get('ROCR_VISIBLE_DEVICES') or os.environ.get('CUDA_VISIBLE_DEVICES'):

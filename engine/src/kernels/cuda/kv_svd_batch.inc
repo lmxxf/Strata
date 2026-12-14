@@ -10,7 +10,7 @@ struct PromptWorkspace {
     int segments=0;
     int* host_count=nullptr;
 } prompt_work;
-void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.values,(void*)w.meta,(void*)w.scores})if(p)hipFree(p);if(w.host_count)hipHostFree(w.host_count);w=PromptWorkspace{};}
+void free_prompt_workspace(){auto& w=prompt_work;for(void* p:{(void*)w.bk,(void*)w.bv,(void*)w.q,(void*)w.latent,(void*)w.values,(void*)w.meta,(void*)w.scores})if(p)(void)hipFree(p);if(w.host_count)(void)hipHostFree(w.host_count);w=PromptWorkspace{};}
 bool init_prompt_workspace(int segments,std::string& err){
     auto& w=prompt_work;if(w.q){if(w.segments<segments){err="SVD: prompt workspace cannot grow with live caches";return false;}return true;}
     w.segments=segments;size_t n=size_t(segments)*2*PB*12;

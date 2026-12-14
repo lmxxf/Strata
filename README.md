@@ -42,7 +42,9 @@ cd Strata
 Linux x86_64 将第三行替换为 `./run-1m-16g.sh`。脚本自动检测 GPU、准备依赖与引擎、
 断点续传并校验模型、构建 pack、准备 MTP 资产，然后启动本地服务。已有文件会复用。
 Windows 自动选择 CUDA/HIP，也可传 `--backend cuda` 或 `--backend hip`。NVIDIA 需已安装可用的 CUDA Toolkit（本次13.0.2）、MSVC x64 与 Windows SDK；AMD 路径需可用驱动。建议至少100GB空闲磁盘。
-**Windows 入口已真机验证；Linux 入口已做脚本检查，尚未做 Linux AMD 真机验收。**
+**RDNA 3 / 3.5 / 4** 的 SVD-INT8 一键构建会自动选择 HIP 架构。RX 7900 XTX / XT 可直接使用上面的命令。若识别失败，Windows 可运行 `.\run-1m-16g.bat --backend hip --hip-arch gfx1100`，Linux 使用 `./run-1m-16g.sh --backend hip --hip-arch gfx1100`。RX 7800 XT 对应 `gfx1101`。仍需 16 GB 级显存、48 GB 级系统内存以及相应架构的 ROCm 支持。
+
+**验证范围**：RDNA 3 已完成 Wave32 WMMA 离线编译、反汇编和布局校验，欢迎 RX 7900 系列用户反馈真机结果。此次真机回归为 Windows RX 9070 XT（gfx1201）SVD 内核门禁。Linux 入口已做脚本检查，尚未做 Linux AMD 真机验收。
 
 看到 **READY / 服务已就绪** 后：
 

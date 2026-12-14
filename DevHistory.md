@@ -421,3 +421,9 @@ CUDA:23 SVD exams plus a contemporaneous untouched INT8 control. 1M SVD 797.7359
 HIP final shared source: three long exams; 1M 2025.6574522s, 18.6390395 tok/s, 8/8, 2391 expert slots. Preserve the earlier candidate separately; final desktop memory competition differs. Raw counters and startup WDDM-budget logs are not conflated with allocator usage.
 
 Root launcher HTTP200/SERVICE_OK passed with the exact tested CUDA executable hash and no engine override. Source fingerprints, original exam hashes, strict SEAL and independent scoring were checked. Larger segments remain opt-in failed variants. Local commit only; no push and no article changes.
+
+### 2026-12-14 — RDNA 3 / 3.5 SVD-INT8 Wave32
+
+SvdMmaTile now shares hip_unsloth's Wave32 traits. gfx11 duplicates 16 FP16 inputs and interleaves accumulator rows; gfx12 retains split K and contiguous rows. Other Wave32 targets use a scalar tile. The HIP launcher selects the installer's Windows PCI/name or Linux KFD target, supports --hip-arch, separates build caches by target/segment, and checks the device wheel stamp. Linux HIP packages include solver_lib archives when hipSOLVER is staged.
+
+Windows ROCm 10.2.0a20260930、AMD clang 24，kv_svd.hip 以 -O3 -Wall -Wextra -Werror 离线编译。解包反汇编 v_wmma_f32_16x16x16_f16 静态计数：gfx1100/1101/1102/1103/1150/1151 各 42，gfx1200/1201 各 82，gfx1030 为 0。双架构 gfx1100+gfx1201 可执行文件在 RX 9070 XT 上跑 balance：四项门禁均过，最大绝对误差 0.00146748，合成 1M 首中末误差 0.00051027，门限 0.005。设备识别与 SDK stamp 切换检查通过。Wave32 布局、启动器及 SVD 单测 7/7，AMD setup 60/60。未在 RX 7900 或 Linux AMD 真机验收，欢迎反馈。

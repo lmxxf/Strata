@@ -14,10 +14,9 @@ struct alignas(32) SvdSealedShared {
     float pv[16][152],tmp[4][256];
     float peak[16],mass[16],global_peak[16],global_mass[16],alpha[16],beta[16];
 };
-__device__ __forceinline__ void sparse_one_pair(SvdCache c,const float* q,const int32_t* ids,const int32_t* steps,int cap,float* out,int4 record,int task){
+__device__ __forceinline__ void sparse_one_pair(SvdCache c,const float* q,const int32_t* ids,const int32_t* /*steps*/,int cap,float* out,int4 record,int task){
     __shared__ SvdSealedShared sm;
     int qi=record.x,group=blockIdx.y,t=threadIdx.x,lane=t&31,warp=t/32;
-    int count=steps[qi*kStepCount+kStepWidth],sealed=*c.sealed_device;
     const int32_t* selected=ids+size_t(qi)*cap;
     const float* query=q+(size_t(qi)*H+group*12)*HD;
     float final[4][8]={};
@@ -127,10 +126,9 @@ __device__ __forceinline__ void sparse_one_pair(SvdCache c,const float* q,const 
     for(int tile=0;tile<4;++tile)for(int i=lane,j=0;i<256;i+=32,++j){int row=i/16;if(row<12){size_t base=(size_t(task)*H+group*12+row)*(true?HD+2:HD);out[base+warp*64+tile*16+i%16]=true?final[tile][j]:(sm.global_mass[row]>0?final[tile][j]/sm.global_mass[row]:0.f);}}
     if(true&&t<12){size_t base=(size_t(task)*H+group*12+t)*(HD+2);out[base+HD]=sm.global_peak[t];out[base+HD+1]=sm.global_mass[t];}
 }
-__device__ __forceinline__ void sparse_one_tail(SvdCache c,const float* q,const int32_t* ids,const int32_t* steps,int cap,float* out,int4 record,int task){
+__device__ __forceinline__ void sparse_one_tail(SvdCache c,const float* q,const int32_t* ids,const int32_t* /*steps*/,int cap,float* out,int4 record,int task){
     __shared__ SvdPromptShared sm;
     int qi=record.x,group=blockIdx.y,t=threadIdx.x,lane=t&31,warp=t/32;
-    int count=steps[qi*kStepCount+kStepWidth],sealed=*c.sealed_device;
     const int32_t* selected=ids+size_t(qi)*cap;
     const float* query=q+(size_t(qi)*H+group*12)*HD;
     float final[4][8]={};

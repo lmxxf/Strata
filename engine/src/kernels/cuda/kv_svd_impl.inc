@@ -38,7 +38,7 @@ struct SealWorkspace {
 } seal_work;
 void free_seal_workspace(){
     auto& w=seal_work;
-    for(void* p:{(void*)w.gram,(void*)w.eval,(void*)w.b,(void*)w.a,(void*)w.work,(void*)w.bh,(void*)w.info})if(p)hipFree(p);
+    for(void* p:{(void*)w.gram,(void*)w.eval,(void*)w.b,(void*)w.a,(void*)w.work,(void*)w.bh,(void*)w.info})if(p)(void)hipFree(p);
     if(w.blas)hipblasDestroy(w.blas);
     if(w.solver)hipsolverDestroy(w.solver);
     w=SealWorkspace{};
@@ -50,7 +50,7 @@ bool checked(hipError_t e, std::string& err) {
 template<class T> bool alloc(T*& p, size_t n, std::string& err) {
     return checked(hipMalloc(reinterpret_cast<void**>(&p), n*sizeof(T)),err);
 }
-bool init_seal_workspace(int rank,std::string& err){
+bool init_seal_workspace(int /*rank*/,std::string& err){
     auto& w=seal_work;
     if(w.blas)return true;
     if(hipblasCreate(&w.blas)!=HIPBLAS_STATUS_SUCCESS||hipsolverCreate(&w.solver)!=HIPSOLVER_STATUS_SUCCESS){err="SVD: handle creation failed";free_seal_workspace();return false;}
@@ -104,7 +104,7 @@ __global__ void balance_factors(float* a,float* b,const float* eigenvalues,int r
     if(i<S*rank){int r=i%rank;float gain=sqrtf(fmaxf(eigenvalues[eigen_count-1-r],floor));a[i]/=gain;}
     if(i<rank*D){int r=i/D;float gain=sqrtf(fmaxf(eigenvalues[eigen_count-1-r],floor));b[i]*=gain;}
 }
-__global__ void quant_rows(const float* x,int8_t* q,__half* scales,int rows,int cols) {
+__global__ void quant_rows(const float* x,int8_t* q,__half* scales,int /*rows*/,int cols) {
     int row=blockIdx.x, t=threadIdx.x;
     __shared__ float reduce[256];
     float m=0;
@@ -151,7 +151,7 @@ bool svd_cache_init(SvdCache& c,int64_t cells,double fraction,std::string& err) 
 }
 void svd_cache_free(SvdCache& c) {
     for(void* p:{(void*)c.ak,(void*)c.av,(void*)c.bk,(void*)c.bv,(void*)c.sak,(void*)c.sav,(void*)c.sbk,(void*)c.sbv,(void*)c.tail_k,(void*)c.tail_v,(void*)c.sealed_device,(void*)c.starts})
-        if(p) hipFree(p);
+        if(p) (void)hipFree(p);
     if(c.attention_scratch && --cache_users==0){(void)hipFree(shared_attention_scratch);shared_attention_scratch=nullptr;shared_attention_size=0;free_seal_workspace();free_prompt_workspace();
 #ifndef __HIPCC__
 free_batch_seal_workspace();
@@ -317,7 +317,7 @@ bool svd_attend(const SvdCache& c,const float* q,const int32_t* ids,const int32_
         const int chunk=std::min(PB/2,int(size_t(PB)*c.segments*PR/((c.segments+1)*(HD+2))));
         for(int first=0;first<queries;first+=chunk){int n=std::min(chunk,queries-first);
             auto* meta=(int*)w.meta;auto* temp=(int4*)w.scores;auto* pairs=(int4*)w.values;auto* partial=(float*)w.latent;
-            if(first!=0||!sampled||n!=std::min(PB/2,queries)){hipMemsetAsync(meta,0,sizeof(int),cs);
+            if(first!=0||!sampled||n!=std::min(PB/2,queries)){if(!checked(hipMemsetAsync(meta,0,sizeof(int),cs),err))return false;
                 make_sparse_pairs<<<1,chunk,0,cs>>>(c,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,temp,pairs,meta);}
 
             sparse_pair_attention<<<dim3(512,2),128,0,cs>>>(c,q+size_t(first)*H*HD,ids+size_t(first)*cap,steps+first*kStepCount,cap,pairs,meta,partial);
@@ -330,31 +330,31 @@ bool svd_attend(const SvdCache& c,const float* q,const int32_t* ids,const int32_
         auto cs=(hipStream_t)stream;auto& w=prompt_work;int active=c.sealed;
         bool two_pass=(auto_plan&&c.sealed>=16)||std::getenv("STRATA_SVD_TWO_PASS")!=nullptr;
         bool profile=queries==4096&&std::getenv("STRATA_SVD_PROFILE");hipEvent_t marks[8];
-        if(profile){for(auto& e:marks)hipEventCreate(&e);hipEventRecord(marks[0],cs);}
+        if(profile){for(auto& e:marks)(void)hipEventCreate(&e);(void)hipEventRecord(marks[0],cs);}
         unpack_prompt_basis<<<(size_t(active)*2*PR*HD+255)/256,256,0,cs>>>(c,w.bk,w.bv,active);
-        if(profile)hipEventRecord(marks[1],cs);
+        if(profile)(void)hipEventRecord(marks[1],cs);
         hipblasSetStream(seal_work.blas,cs);
         for(int first=0;first<queries;first+=PB){int n=std::min(PB,queries-first),columns=n*12;
             pack_prompt_q<<<(n*H*HD+255)/256,256,0,cs>>>(q+size_t(first)*H*HD,w.q,n);
             for(int group=0;group<2;++group)if(!prompt_gemm(seal_work.blas,true,PR,columns,HD,w.bk+group*PR*HD,HD,2*PR*HD,w.q+group*columns*HD,HD,0,w.latent+group*columns*PR,PR,2*columns*PR,active,true)){err="SVD: batch Q projection failed";return false;}
-            if(profile&&first==0)hipEventRecord(marks[2],cs);
+            if(profile&&first==0)(void)hipEventRecord(marks[2],cs);
             if(two_pass){
                 sparse_scores<false><<<dim3(n,2,active),128,0,cs>>>(c,q+size_t(first)*H*HD,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.scores);
                 sparse_scores<true><<<dim3(n,2),128,0,cs>>>(c,q+size_t(first)*H*HD,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.scores);
-                if(profile&&first==0)hipEventRecord(marks[3],cs);
+                if(profile&&first==0)(void)hipEventRecord(marks[3],cs);
                 sparse_probabilities<<<dim3(n,H),256,0,cs>>>(w.scores,steps+first*kStepCount,cap,w.meta);
-                if(profile&&first==0)hipEventRecord(marks[4],cs);
+                if(profile&&first==0)(void)hipEventRecord(marks[4],cs);
                 sparse_values<false><<<dim3(n,2,active),128,0,cs>>>(c,w.scores,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,active,w.work,c.attention_scratch);
                 sparse_values<true><<<dim3(n,2),128,0,cs>>>(c,w.scores,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,active,w.work,c.attention_scratch);
-                if(profile&&first==0)hipEventRecord(marks[5],cs);
+                if(profile&&first==0)(void)hipEventRecord(marks[5],cs);
             }else{
             small_latent_attention<<<dim3(n,2,active),128,0,cs>>>(c,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.work,w.meta);
             batch_latent_attention<<<dim3(n,2,active),128,0,cs>>>(c,w.latent,ids+size_t(first)*cap,steps+first*kStepCount,cap,n,w.work,w.meta);
-            if(profile&&first==0)hipEventRecord(marks[3],cs);
+            if(profile&&first==0)(void)hipEventRecord(marks[3],cs);
             svd_prompt_attention<true><<<dim3(n,2),128,0,cs>>>(c,q+size_t(first)*H*HD,ids+size_t(first)*cap,steps+first*kStepCount,cap,c.attention_scratch);
-            if(profile&&first==0)hipEventRecord(marks[4],cs);
+            if(profile&&first==0)(void)hipEventRecord(marks[4],cs);
             weight_latent<<<dim3(n,H),128,0,cs>>>(w.work,w.meta,c.attention_scratch,active,n,w.latent);
-            if(profile&&first==0)hipEventRecord(marks[5],cs);
+            if(profile&&first==0)(void)hipEventRecord(marks[5],cs);
             }
             int parts=std::min(active,8),piece=active/parts;
             for(int group=0;group<2;++group){
@@ -363,12 +363,12 @@ bool svd_attend(const SvdCache& c,const float* q,const int32_t* ids,const int32_
                 int offset=(parts-1)*piece*PR,k=(active-(parts-1)*piece)*PR;
                 if(!prompt_gemm(seal_work.blas,false,HD,columns,k,basis+size_t(offset)*HD,HD,0,latent+offset,active*PR,0,values+size_t(parts-1)*columns*HD,HD,0,1)){err="SVD: final V split failed";return false;}
             }
-            if(profile&&first==0)hipEventRecord(marks[6],cs);
+            if(profile&&first==0)(void)hipEventRecord(marks[6],cs);
             if(two_pass)finish_probabilities<<<dim3(n,H),256,0,cs>>>(w.values,w.meta,c.attention_scratch,n,parts,out+size_t(first)*H*HD);
             else finish_weighted<<<dim3(n,H),256,0,cs>>>(w.values,w.meta,c.attention_scratch,active,n,parts,out+size_t(first)*H*HD);
-            if(profile&&first==0)hipEventRecord(marks[7],cs);
+            if(profile&&first==0)(void)hipEventRecord(marks[7],cs);
         }
-        if(profile){hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)hipEventDestroy(e);}
+        if(profile){(void)hipEventSynchronize(marks[7]);for(int i=0;i<7;++i){float ms=0;(void)hipEventElapsedTime(&ms,marks[i],marks[i+1]);std::fprintf(stderr,"SVD_PROFILE stage=%d first_batch_ms=%.6f batch=%d\n",i,ms,PB);}for(auto e:marks)(void)hipEventDestroy(e);}
         return checked(hipGetLastError(),err);
     }
     if(queries>16 && c.rank==143){

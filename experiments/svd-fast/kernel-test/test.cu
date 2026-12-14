@@ -46,7 +46,7 @@ int main(int argc,char** argv){try{
         check(hipDeviceSynchronize());auto start=std::chrono::steady_clock::now();
         if(!svd_seal_many(pair,2,nullptr,err))throw std::runtime_error(err);
         check(hipDeviceSynchronize());seal_ms+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
-        hipFree(dk);hipFree(dv);
+        check(hipFree(dk));check(hipFree(dv));
     }
     std::printf("{\"test\":\"seal_pair_wall\",\"mean_pair_ms\":%.6f,\"twelve_layers_extrapolated_ms\":%.6f}\n",seal_ms/2,seal_ms*3);
     {std::vector<SvdCache> perf(12);auto x=random(S*512);auto* dx=upload(x);
@@ -183,6 +183,6 @@ int main(int argc,char** argv){try{
         for(void* p:{(void*)bqd,(void*)bid,(void*)bsd,(void*)bo})check(hipFree(p));
         check(hipEventDestroy(begin));check(hipEventDestroy(end));check(hipFree(spread_device));
     }
-    svd_cache_free(companion);svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})hipFree(p);
+    svd_cache_free(companion);svd_cache_free(c);for(void*p:{(void*)dk,(void*)dv,(void*)dq,(void*)di,(void*)ds,(void*)out})check(hipFree(p));
     return max_error<0.005?0:1;
 }catch(const std::exception&e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
