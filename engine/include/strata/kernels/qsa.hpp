@@ -76,7 +76,9 @@
 // page_size 1, 4 and 512 with a permuted page table and requires the attention output to be IDENTICAL, so the
 // granule cannot leak into the result.
 //
-// INDEXER KEYS: FP32, not fp16 and not the plan's INT8.  These carry no tolerance anywhere in the contract:
+// INDEXER KEYS: FP32 by default. The experimental native SVD --idx-int8
+// path is a separate lossy mode (see idx_int8.inc and experiments/svd-nvme/README.md).
+// The capture contract below continues to describe the FP32 default. These carry no tolerance anywhere in the contract:
 // `docs/capture-format.md` L127 makes `indexer_ids` an EXACT key, because a different selected cell is a
 // different attention input.  The key is a pooled MEAN of four raw keys followed by a norm and a rotation, so
 // an fp16 store perturbs every score by ~2^-11 relative, and the selection boundary is exactly where that

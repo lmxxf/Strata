@@ -31,6 +31,7 @@ p.add_argument('--svd-segment',type=int,choices=[4096,8192,16384],default=4096,h
 p.add_argument('--hip-arch',choices=ARCHS,help='Override automatic HIP target detection (e.g. gfx1100 for RX 7900)')
 p.add_argument('--data-dir',type=Path);p.add_argument('--engine',type=Path)
 p.add_argument('--port',type=int,default=8080);p.add_argument('--prepare-only',action='store_true')
+p.add_argument('--idx-int8',action='store_true',help='Quantize completed QSA index keys to INT8 (default FP32, may change selection)')
 p.add_argument('--kv-ssd','--kv-svd-ssd',nargs='?',const='',metavar='DIR',
                help='Opt in to Windows CUDA/HIP FlashKV (default directory: DATA/kv-cache; otherwise all KV stays on GPU)')
 p.add_argument('--kv-svd-ssd-mib',type=int,metavar='MIB',help='FlashKV sector pool (default 512 MiB)')
@@ -49,7 +50,7 @@ if WIN:
     try:
         with (lock_dir/'svd-gpu.lock').open('a+b'):pass
     except PermissionError:
-        if a.kv_ssd is not None:raise SystemExit('Stop the running GPU service before starting with --kv-ssd.')
+        if a.kv_ssd is not None or a.idx_int8:raise SystemExit('Stop the running GPU service before changing KV or index settings.')
         if (STATE/'service-ready.json').exists():
             try:
                 with urllib.request.urlopen(f'http://127.0.0.1:{a.port}/v1/models',timeout=2) as response:existing=json.load(response)
@@ -180,6 +181,9 @@ print('MTP assets are cached. This SVD preset currently uses exact one-token dec
 ram_budget=max(4,min(32,int(psutil.virtual_memory().available/(1<<30))-6))
 pool_workers=max(1,min(15,(psutil.cpu_count(logical=False) or psutil.cpu_count() or 2)-1))
 args=gpu_args+['--pack',str(pack),'--native',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf'),'--ple-gguf',str(models/'Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf'),'--expert-profile',str(ROOT/'terminal/data/expert-profile.bin'),'--expert-cache','auto','--resident-budget-gib',str(ram_budget),'--prefill','4096','--spec','2','--lookup-max-t','0','--suffix-draft','0','--short-read','0','--max-context','1049088','--kv','svd-int8','--kv-svd-budget','0.16','--kv-svd-balance','--rope-scaling','yarn','--rope-scale','4','--yarn-orig-ctx','262144','--pool-workers',str(pool_workers),'--vram-reserve-mib','512','--adapt-every','0']
+if a.idx_int8:
+    args.append('--idx-int8')
+    print('QSA index: INT8 per completed block.',flush=True)
 if a.kv_ssd is not None:
     cache_dir=Path(a.kv_ssd).expanduser().resolve() if a.kv_ssd else data/'kv-cache'
     pool=a.kv_svd_ssd_mib or 512

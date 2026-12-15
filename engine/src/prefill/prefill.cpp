@@ -5375,6 +5375,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                     // the indexer appends, token by token; then scores + selection for many queries at once:
                     // a query reads completed blocks (final once completed) and `dead` for its own tail block
                     const strata::kernels::QsaIndexerBuffers ib{st.idx_tail, st.idx_dead, st.idx_pooled, st.idx_block_pos};
+#if defined(STRATA_HAVE_SVD_INT8)
+                    if(st.svd.idx_codes)strata::kernels::idx8_expand(st.svd,st.idx_pooled,st.idx_dead,int(p0/4),m.cs);
+#endif
                     pt.mark(kPfQsaIdx, cs);
                     // C-2: the chunk's appends in three launches instead of one per token (the same end state:
                     // the queries below read it only after the whole chunk is appended). STRATA_INDEXER_PER_TOKEN=1: the old
@@ -5392,6 +5395,9 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                                                                        strata::kernels::rope_scaling(), m.cs);
                         }
                     } catch (const std::exception& e) { err = std::string("prefill indexer: ") + e.what(); return false; }
+#if defined(STRATA_HAVE_SVD_INT8)
+                    if(st.svd.idx_codes)strata::kernels::idx8_pack(st.svd,st.idx_pooled,int(p0/4),int((p0+T)/4-p0/4),nullptr,m.cs);
+#endif
                     // KVA: the KV pages and the indexer's keys/pool are complete for this chunk.  Nothing that
                     // reads them (query side, selection, attention, output projection, the MoE half) has a
                     // consumer left, so the layer ends here.
@@ -5499,6 +5505,40 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                         }
 #endif
                     }
+#if defined(STRATA_HAVE_SVD_INT8)
+                    // Re-score positions with three mandatory tail cells, same FP32
+                    // queries and same history. Only aggregate overlap leaves memory.
+                    if(st.kv_svd && strata::kernels::kSvdChunk==4096 && !st.svd.idx_codes &&
+                       std::getenv("STRATA_IDX8_CHECK") &&
+                       T>=128 && p0+T>=st.max_cells-1024 && p0>4096){
+                        using namespace strata::kernels;
+                        auto shadow=idx8_shadow(st.svd,st.idx_pooled,int((p0+T)/4),m.cs);
+                        auto* alt=reinterpret_cast<int32_t*>(m.attn);
+                        int count=0,shared=0,exact=0;
+                        // Both selection lists are ascending. Omit the final three tail cells.
+                        std::vector<int> actual(2048),other(2048);
+                        for(int64_t t=T-1;t>=0 && count<16;--t){
+                            auto offset=t*kStepCount;
+                            if(m.steps_host[offset+kStepNKv]%4!=3 || m.steps_host[offset+kStepWidth]!=2051)continue;
+                            auto* step=m.steps_dev+offset;
+                            idx8_scores(shadow,st.idx_dead,m.q_idx+t*512,step,1,int(m.max_blocks),m.sel_scores,m.cs);
+                            qsa_block_topk(m.sel_scores,step,1,m.max_blocks,m.cap,s,alt,m.cs);
+                            if(cudaMemcpyAsync(actual.data(),m.sel_ids+t*m.cap,8192,cudaMemcpyDeviceToHost,m.cs)!=cudaSuccess ||
+                               cudaMemcpyAsync(other.data(),alt,8192,cudaMemcpyDeviceToHost,m.cs)!=cudaSuccess ||
+                               cudaStreamSynchronize(m.cs)!=cudaSuccess){err="IDX8 overlap check failed";return false;}
+                            int hits=0;
+                            for(int a=0,b=0;a<2048 && b<2048;){
+                                if(actual[a]==other[b]){++hits;++a;++b;}
+                                else if(actual[a]<other[b])++a;
+                                else ++b;
+                            }
+                            if(hits%4){err="IDX8 incomplete-block comparison";return false;}
+                            shared+=hits/4;exact+=hits==2048;++count;
+                        }
+                        fprintf(stderr,"IDX8_AUDIT layer=%d end=%lld queries=%d shared=%d total=%d exact=%d\n",
+                                int(l),(long long)(p0+T),count,shared,count*512,exact);
+                    }
+#endif
                     // STRATA_SEL_OVERLAP (debug, D-1's question): how much do neighbouring queries' selections share?
                     // Per tile of 16 queries: the union of their selected cells against the sum of their widths.
                     if (static const bool ovl = std::getenv("STRATA_SEL_OVERLAP") != nullptr; ovl && qsa_index == 0) {

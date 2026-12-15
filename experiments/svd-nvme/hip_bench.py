@@ -13,7 +13,10 @@ parser.add_argument('sizes', nargs='+', choices=['8k', 'threshold', '256k', '1m'
 parser.add_argument('--engine', type=Path, default=root/'build/strata.exe')
 parser.add_argument('--output', type=Path, default=root/'hip-results')
 parser.add_argument('--lens', type=Path, help='Run near-layer prediction against the archived resident IDs')
+parser.add_argument('--idx-int8',action='store_true',help='Test INT8 index keys in both resident and SSD modes')
 a = parser.parse_args()
+if a.idx_int8 and a.lens:
+    parser.error('INT8 index keys cannot be combined with lens prediction')
 if a.lens:
     import hashlib
     a.lens = a.lens.resolve()
@@ -51,6 +54,7 @@ for size in a.sizes:
                 '--output', folder, '--kv','svd-int8','--budget','0.16','--balance',
                 '--rope','yarn','--reserve-mib','512','--resident-budget-gib','20',
                 '--new-tokens','192','--memory-telemetry']
+        if a.idx_int8:args+=['--idx-int8']
         if mode=='eager':args+=['--no-capture']
         if mode=='lens':args+=['--kv-svd-lens',a.lens]
         if mode in ('ssd','lens'):
@@ -69,6 +73,10 @@ for size in a.sizes:
         print(size,mode,r.get('status'),r.get('correct'),r.get('prefill_seconds'),r.get('decode_tps'),flush=True)
         if r['status']!='completed' or r['returncode'] or r['correct']!=8 or len(r['output_ids'])!=120:
             raise RuntimeError(f'failed gate: {folder}')
+        log=(folder/'stderr.txt').read_text(errors='replace')
+        if ('IDX8 rows=' in log)!=a.idx_int8:raise RuntimeError('wrong index storage')
+        if mode in ('ssd','lens') and 'FlashKV direct mask=1 install=1' not in log:
+            raise RuntimeError('missing direct transport')
         if mode=='resident':
             baseline=r
         else:
@@ -76,7 +84,6 @@ for size in a.sizes:
                 raise RuntimeError('binary changed within pair')
             for key in ('input','output_ids','followup_ids','restore_ids'):
                 if baseline.get(key)!=r.get(key):raise RuntimeError('different '+key)
-            log=(folder/'stderr.txt').read_text(errors='replace')
             if mode=='eager':
                 if 'graph=off, SSD=0' not in log or 'FlashKV global slots' in log:raise RuntimeError('wrong eager path')
             elif 'FlashKV captured 13 pieces' not in log:raise RuntimeError('missing graph')

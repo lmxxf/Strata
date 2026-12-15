@@ -795,7 +795,7 @@ struct Options {
     /// scalings.  Precedence: an EXPLICIT flag over the model file's rope keys over the struct defaults -
     /// `none` and `1` are explicit values (the opt-outs), the absent flag is not.
     double kv_svd_budget = 0.1875;
-    bool kv_svd_balance = false;
+    bool kv_svd_balance = false, idx_int8=false;
     std::string lens_path;
     bool svd_swap=false;
     std::string ssd_dir;
@@ -1241,6 +1241,7 @@ void usage() {
                  "                       VRAM; default fp16 until gate G-C accepts int8\n"
                  "  --kv-svd-lens FILE   BF16 near-layer predictor with piecewise SSD swap\n"
                  "  --kv-svd-swap        borrow GPU expert slots for resident prompt coordinates (requires SSD)\n"
+                 "  --idx-int8           SVD only, symmetric INT8 per completed 128-d index key (experimental)\n"
                  "  --kv-svd-ssd DIR     opt-in Windows CUDA/HIP SVD-INT8, 13 graphs + 4096-token swap\n"
                  "  --kv-svd-ssd-mib N   shared sector pool (512 MiB); --kv-svd-ssd-prefetch 0|1 (0)\n"
                  "  --kv svd-int8        opt-in CUDA/HIP joint-head SVD; --kv-svd-budget 0.0625..0.25 (default 0.1875)\n"
@@ -4038,6 +4039,7 @@ int main(int argc, char** argv) {
         else if (a == "--ple-sync-submit") o.ple_sync_submit = true;
         else if (a == "--kv") {o.kv = next("--kv");o.kv_given=true;}
         else if (a == "--kv-svd-lens") o.lens_path=next("--kv-svd-lens");
+        else if (a == "--idx-int8") o.idx_int8=true;
         else if (a == "--kv-svd-swap") o.svd_swap=true;
         else if (a == "--kv-svd-ssd") o.ssd_dir=next("--kv-svd-ssd");
         else if (a == "--kv-svd-ssd-mib") {o.ssd_mib=std::atoi(next("--kv-svd-ssd-mib"));o.ssd_mib_given=true;}
@@ -5182,6 +5184,9 @@ int main(int argc, char** argv) {
     if ((!o.ssd_dir.empty() && o.kv!="svd-int8") || (o.ssd_predict && o.ssd_dir.empty())) {
         std::fprintf(stderr,"SSD needs --kv svd-int8 and --kv-svd-ssd DIR\n"); return 2;
     }
+    if(o.idx_int8 && (o.kv!="svd-int8" || !o.serve || o.native_preset.empty() || !o.lens_path.empty() || o.ssd_predict)){
+        std::fprintf(stderr,"--idx-int8 needs native SVD serve without speculative index reads\n");return 2;
+    }
     if(o.kv == "svd-int8") {
 #if defined(STRATA_HAVE_SVD_INT8)
         if(!o.ssd_dir.empty() || o.no_capture) {
@@ -5222,6 +5227,7 @@ int main(int argc, char** argv) {
         // yet encode immutable SVD bases; do not send them through legacy KV movers.
         o.prompt_cache=1;o.prompt_cache_every=0;o.prompt_cache_root=0;
         o.turn_token=-1;o.conversation_cache_mib=0;o.conversation_cache_slots=0;
+        strata::kernels::idx_int8=o.idx_int8;
         strata::kernels::svd_set_budget(o.kv_svd_budget);
         strata::kernels::svd_set_balance(o.kv_svd_balance);
         std::fprintf(stderr,"strata SVD INT8: experimental CUDA/HIP path, budget=%.6f rank=%d segment=%d prefill_limit=4096\n",o.kv_svd_budget,strata::kernels::svd_rank(o.kv_svd_budget),strata::kernels::kSvdChunk);

@@ -38,18 +38,31 @@ __global__ void install(const char* p,const int* dest,SvdCache c,int* table,int 
         c.sav[row+threadIdx.x]=((const uint16_t*)(p+3456))[threadIdx.x];
     }
 }
-__global__ void mark(SvdCache c,const int* ids,const int* steps,int cap,unsigned* bits){
-    int q=blockIdx.x;
+__device__ inline void mark_row(SvdCache c,const int* ids,const int* steps,unsigned* bits){
     int sealed=*c.sealed_device; // never freeze the document length in a graph
     int end=c.starts[sealed];
-    for(int i=threadIdx.x;i<steps[q*kStepCount+kStepWidth];i+=256){
-        int t=ids[q*cap+i];
+    for(int i=threadIdx.x;i<steps[kStepWidth];i+=256){
+        int t=ids[i];
         if(t<0||t>=end)continue;
         int s=min(sealed-1,t/4096);
         while(s+1<sealed&&c.starts[s+1]<=t)++s;
         int ix=s*count+(t-c.starts[s])/12;
         atomicOr(bits+ix/32,1u<<(ix%32));
     }
+}
+// A single decode row fits in LDS. The existing segment sync is the host
+// visibility barrier. Never perform atomics on a PCIe-mapped allocation.
+__global__ void mark_mapped(SvdCache c,const int* ids,const int* steps,unsigned* out,int words){
+    extern __shared__ unsigned bits[];
+    for(int i=threadIdx.x;i<words;i+=256)bits[i]=0;
+    __syncthreads();
+    mark_row(c,ids,steps,bits);
+    __syncthreads();
+    for(int i=threadIdx.x;i<words;i+=256)out[i]=bits[i];
+}
+__global__ void mark(SvdCache c,const int* ids,const int* steps,int cap,unsigned* bits){
+    int q=blockIdx.x;
+    mark_row(c,ids+q*cap,steps+q*kStepCount,bits);
 }
 // Copy only question-selected rows into the decode pool. No host payload.
 __global__ void warm_rows(SvdCache full,SvdCache pool,const int2* pairs,int* table){
@@ -164,7 +177,8 @@ struct Cache {
     unsigned epoch=0;
     char *host,*dev;
     int *dst,*table;
-    unsigned *bits,*mask;
+    unsigned *bits,*mask,*mapped_mask=nullptr;
+    char* mapped_stage=nullptr;
     std::thread worker;
     std::mutex mutex;
     std::condition_variable wake;
@@ -199,10 +213,27 @@ struct Cache {
         // 32 MiB reads, one segment write, and a separate 2 MiB lookahead.
         size_t bytes=(stage+count+1024)*sector;
         host=(char*)VirtualAlloc(nullptr,bytes,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
-        check(host!=nullptr,"pinned staging");gpu(hipHostRegister(host,bytes,hipHostRegisterDefault));
+        check(host!=nullptr,"pinned staging");
+#ifdef __HIPCC__
+        gpu(hipHostRegister(host,bytes,hipHostRegisterDefault));
+#else
+        gpu(cudaHostRegister(host,bytes,cudaHostRegisterMapped));
+#endif
         gpu(hipMalloc(&dev,stage*sector));gpu(hipMalloc(&dst,stage*sizeof(int)));
         gpu(hipMalloc(&table,12*stride*sizeof(int)));gpu(hipMalloc(&bits,((stride+31)/32)*4));
-        gpu(hipHostMalloc(&mask,((stride+31)/32)*4,hipHostMallocDefault));
+        // The 1M decode mask fits in shared memory. Large contexts retain
+        // the batched copy path when the bitset exceeds 32 KiB.
+        unsigned mask_flags=hipHostMallocDefault;
+        if((stride+31)/32<=8192){
+            mask_flags=hipHostMallocMapped;
+#ifdef __HIPCC__
+            mask_flags|=hipHostMallocCoherent;
+#endif
+        }
+        gpu(hipHostGetDevicePointer((void**)&mapped_stage,host,0));
+        gpu(hipHostMalloc(&mask,((stride+31)/32)*4,mask_flags));
+        if(mask_flags)gpu(hipHostGetDevicePointer((void**)&mapped_mask,mask,0));
+        if(mapped_mask||mapped_stage)fprintf(stderr,"FlashKV direct mask=%d install=%d\n",!!mapped_mask,!!mapped_stage);
         gpu(hipMalloc(&pool.ak,slots*1716));gpu(hipMalloc(&pool.av,slots*1716));
         gpu(hipMalloc(&pool.sak,slots*24));gpu(hipMalloc(&pool.sav,slots*24));
         keys.reserve(stride);misses.reserve(stride);
@@ -266,6 +297,10 @@ struct Cache {
     }
     void enqueue_mask(const SvdCache& c,const int* ids,const int* steps,int cap,int n,hipStream_t cs){
         int words=(stride+31)/32;
+        if(mapped_mask && n==1 && cap==0){
+            mark_mapped<<<1,256,words*4,cs>>>(c,ids,steps,mapped_mask,words);
+            return;
+        }
         gpu(hipMemsetAsync(bits,0,words*4,cs));
         mark<<<n,256,0,cs>>>(c,ids,steps,cap,bits);
         gpu(hipMemcpyAsync(mask,bits,words*4,hipMemcpyDeviceToHost,cs));
@@ -332,8 +367,11 @@ struct Cache {
                 int* meta=(int*)(host+j*sector+3480);
                 meta[0]=owner[targets[j]]-c.disk_layer*stride;meta[1]=targets[j];
             }
-            gpu(hipMemcpyAsync(dev,host,m*sector,hipMemcpyHostToDevice,cs));
-            install<<<m,256,0,cs>>>(dev,nullptr,pool,table+c.disk_layer*stride,0);
+            // This region is consumed before the next segment sync. The
+            // IO worker has separate, non-overlapping lookahead storage.
+            const bool direct=mapped_stage && !ids;
+            if(!direct)gpu(hipMemcpyAsync(dev,host,m*sector,hipMemcpyHostToDevice,cs));
+            install<<<m,256,0,cs>>>(direct?mapped_stage:dev,nullptr,pool,table+c.disk_layer*stride,0);
             if(off+stage<misses.size())gpu(hipStreamSynchronize(cs));
         }
         pred.clear();

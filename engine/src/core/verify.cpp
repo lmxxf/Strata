@@ -2225,6 +2225,16 @@ bool Verifier::record_window(int T, cudaStream_t cs, std::string& err) {
                 bool rows_ok = batch_rec_ && !stream_opt_ok && g_batch_attn_rows && te - tb <= strata::kernels::kAttnRowsMax;
                 for (int t = tb; rows_ok && t < te; ++t) rows_ok = slot_ss(t).qsa_states[qi].kv_mode != 1;
                 auto idx_select = [&](cudaStream_t ns) {
+#if defined(STRATA_HAVE_SVD_INT8)
+                    if(st.svd.idx_codes){
+                        auto steps=step_+tb*kStepCount;
+                        auto scores=scores_+size_t(tb)*max_blocks_;
+                        idx8_pack(st.svd,st.idx_pooled,0,n,steps,ns);
+                        idx8_scores(st.svd,st.idx_dead,qidx_+tb*IQ*ID,steps,n,int(max_blocks_),scores,ns);
+                        qsa_block_topk(scores,steps,n,max_blocks_,cap_,s,sel_+size_t(tb)*cap_,ns);
+                        return;
+                    }
+#endif
                     if (batch_rec_) {
                         const int n_rows = te - tb;
                         if (stream_opt_ok) {
@@ -3587,7 +3597,11 @@ bool Verifier::capture_commit(std::string& err) {
         }
         // the QSA layers' tail restore + indexer append, one launch for all of them (one block per layer)
         bool qsa_batched = false;
-        if (commit_batch && ok && !g_no_batch_kv) {
+        if (commit_batch && ok && !g_no_batch_kv
+#if defined(STRATA_HAVE_SVD_INT8)
+            && !idx_int8 // per-layer FP32 append scratch aliases across layers
+#endif
+        ) {
             QsaIndexerLayers il;
             int nq = 0;
             int64_t mc = -1;

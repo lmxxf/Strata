@@ -18,6 +18,7 @@ p.add_argument('--reserve-mib',type=int,default=1536);p.add_argument('--new-toke
 p.add_argument('--probe',action='store_true');p.add_argument('--resident-budget-gib',type=float);p.add_argument('--timeout',type=float,default=21600)
 p.add_argument('--kv-svd-ssd-mib',type=int)
 p.add_argument('--no-capture',action='store_true');p.add_argument('--kv-svd-ssd');p.add_argument('--kv-svd-ssd-prefetch',choices=['0','1'],default='0')
+p.add_argument('--idx-int8',action='store_true')
 p.add_argument('--kv-svd-lens')
 p.add_argument('--kv-svd-swap',action='store_true')
 p.add_argument('--followup',action='store_true')
@@ -32,6 +33,7 @@ cmd+=['--rope-scaling',a.rope]
 if a.rope!='none':cmd+=['--rope-scale','4','--yarn-orig-ctx','262144']
 if a.kv_svd_lens:cmd+=['--kv-svd-lens',a.kv_svd_lens]
 if a.kv_svd_swap:cmd+=['--kv-svd-swap']
+if a.idx_int8:cmd+=['--idx-int8']
 if a.no_capture:cmd+=['--no-capture']
 if a.kv_svd_ssd:cmd+=['--kv-svd-ssd',a.kv_svd_ssd,'--kv-svd-ssd-prefetch',a.kv_svd_ssd_prefetch]
 if a.kv_svd_ssd_mib:cmd+=['--kv-svd-ssd-mib',str(a.kv_svd_ssd_mib)]

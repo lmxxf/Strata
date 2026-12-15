@@ -11,7 +11,10 @@ inline std::string svd_disk;
 inline int svd_pool_mib=256;
 inline bool svd_predict=false;
 inline std::string svd_lens;
+inline bool idx_int8=false;
 struct SvdCache {
+    int8_t* idx_codes=nullptr;
+    float* idx_scales=nullptr;
     int disk_layer=-1;
     const int* sector_map=nullptr;
     int rank = 0;
@@ -27,6 +30,10 @@ struct SvdCache {
     uint16_t *sak = nullptr, *sav = nullptr, *sbk = nullptr, *sbv = nullptr;
     uint16_t *tail_k = nullptr, *tail_v = nullptr;
 };
+SvdCache idx8_shadow(const SvdCache&,float*,int,void*);
+void idx8_expand(const SvdCache&,float*,const float*,int,void*);
+void idx8_pack(const SvdCache&,float*,int,int,const int*,void*);
+void idx8_scores(const SvdCache&,const float*,const float*,const int*,int,int,float*,void*);
 void svd_set_budget(double fraction);
 void svd_set_balance(bool enabled);
 double svd_budget();

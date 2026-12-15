@@ -20,6 +20,7 @@
 
 namespace strata::kernels {
 #include "flash_kv.inc"
+#include "idx_int8.inc"
 static double configured_budget=0;
 static bool balance_coordinates=false;
 void svd_set_balance(bool enabled){balance_coordinates=enabled;}
@@ -163,6 +164,12 @@ bool svd_cache_init(SvdCache& c,int64_t cells,double fraction,std::string& err) 
     if(ok) {
         ok=alloc(c.sealed_device,1,err)&&alloc(c.starts,c.segments+2,err);
         size_t need=std::max(size_t(8)*H*(c.segments+1)*(HD+2),size_t(PB)*H*(HD+2));
+        if(idx_int8){
+            size_t prev=need;
+            need=std::max(need,size_t(cells/4+2)*128);
+            if(!cache_users)fprintf(stderr,"IDX8 rows=%lld layers=12 packed_bytes=%llu scratch_extra=%llu\n",
+                (long long)(cells/4+2),(unsigned long long)(cells/4+2)*132*12,(unsigned long long)(need-prev)*4);
+        }
         if(shared_attention_scratch && need>shared_attention_size) {err="SVD: scratch capacity cannot grow with live caches";ok=false;}
         if(ok&&!shared_attention_scratch){ok=alloc(shared_attention_scratch,need,err);shared_attention_size=need;}
         if(ok){c.attention_scratch=shared_attention_scratch;++cache_users;svd_cache_reset(c);}

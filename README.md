@@ -1,7 +1,9 @@
 # 16GB 显存 + 48GB 内存，一键运行 1M 上下文
 
+**v0.2 · RX 9070 XT 16 GB**　1M 上下文开启 `--idx-int8` 后，全显存解码 **31.99 tok/s**，搭配 `--kv-ssd` 为 **28.56 tok/s**。[命令和同机对照](#v02-index)见下文。
+
 <!-- SVD_FAST_RESULTS_BEGIN -->
-## 最新优化实测（2026-12-05）
+## 早期优化实测（2026-12-05）
 
 **两个速度目标未全部达成。** RTX 5090 的 4K 分段 SVD 1M 首读为 13.30 分钟，
 紧接着测的原版 INT8 为 13.30 分钟，预填充基本持平；
@@ -57,14 +59,20 @@ Windows 自动选择 CUDA/HIP，也可传 `--backend cuda` 或 `--backend hip`�
 默认配置为双头联合 SVD、INT8 坐标与基底、16% 满块预算（r=143）、尺度重分配和 YaRN 4×。
 这是单用户文本预设：MTP 文件自动准备，但当前不启用推测解码或持久 KV 会话快照。
 
-## v0.2 可选 SSD KV（Windows CUDA / HIP）
+<a id="v02-index"></a>
+## v0.2 可选 INT8 索引与 SSD KV（Windows CUDA / HIP）
 
 [`v0.1`](https://github.com/lmxxf/Strata/tree/v0.1) 对应第 391 期全显存 SVD-INT8，含 RDNA 3/4。[`v0.2`](https://github.com/lmxxf/Strata/tree/v0.2) 增加 SVD-FlashKV，支持 Windows CUDA 和 AMD HIP（RDNA 3/3.5/4）。**不加开关，主 KV 仍全部驻留显存。** Linux 请使用默认模式。
 
-在 Windows 上选择以下任一命令，指定可写的本地 NVMe 目录。省略目录时使用数据目录下的 `kv-cache`，1M 预设请为临时文件额外留出至少 5 GiB 空间。
+默认使用 FP32 索引。`--idx-int8` 将每个已完成的 QSA 索引块从 512 字节压至 132 字节，1M 预设扣除共享工作区增量后净省约 1.04 GiB。原生引擎也使用同名开关。它可单独使用，也可以和 `--kv-ssd` 组合，不能与预测预读同开。
+
+`--kv-ssd` 默认启用 DIRECT 直传。解码时 GPU 在共享内存中汇总需求位图，直接写入映射的主机内存。装入热池时，GPU 直接读取已注册的主机缓冲区。省略目录时使用数据目录下的 `kv-cache`，1M 预设请为临时文件额外留出至少 5 GiB 空间。
 
 ```powershell
+.\run-1m-16g.bat
+.\run-1m-16g.bat --idx-int8
 .\run-1m-16g.bat --kv-ssd
+.\run-1m-16g.bat --kv-ssd --idx-int8
 .\run-1m-16g.bat --kv-ssd "D:\Strata Cache" --kv-svd-ssd-mib 512
 ```
 
@@ -72,7 +80,16 @@ Windows 自动选择 CUDA/HIP，也可传 `--backend cuda` 或 `--backend hip`�
 
 AMD 可用 `.\run-1m-16g.bat --backend hip --kv-ssd` 强制选择 HIP。Windows RX 9070 XT 已做实机回归，gfx1100 已做离线编译，尚无 RX 7900 真机结果。详见 [HIP 对照数据](experiments/svd-nvme/hip-results.json)。
 
-**RX 9070 XT 16 GB 实测建议**：显存够用时保留默认设置。同卷 1M 下，SSD 让专家缓存从 4.75 增到 7.72 GiB，解码从 28.60 降到 23.31 tok/s；256K 从 42.62 降到 31.56 tok/s。四组均 8/8，120 个输出词元完全一致。上述结果各测一次。
+### RX 9070 XT 16 GB 同机实测（2026-12-15）
+
+| 上下文 | KV 存放 | FP32 索引 tok/s | INT8 索引 tok/s | 解码提升 |
+|---|---|---:|---:|---:|
+| 256K | 全显存 | 42.60 | 43.96 | 3.21% |
+| 256K | SSD + DIRECT | 34.28 | 35.16 | 2.56% |
+| 1M | 全显存 | 28.70 | **31.99** | 11.47% |
+| 1M | SSD + DIRECT | 24.93 | **28.56** | 14.53% |
+
+Q2_0、4K 分段、显式 SEAL，各测一次。八组均为 8/8，同档生成的 120 个词元完全一致。**索引量化有损**，在 1M 末段抽查的 Top-512 选块重合率为 99.06%。追求默认精度时保留 FP32，追求这台卡上的解码速度可先试全显存加 `--idx-int8`。[索引回执](experiments/svd-nvme/idx-results.json) · [DIRECT 与预取对照](experiments/svd-nvme/night-results.json)
 
 ## 首次 CUDA 移植结果（历史记录）
 

@@ -1,10 +1,31 @@
 # SVD-FlashKV / Windows CUDA and HIP
 
-**v0.2:** Windows HIP supports the same 13-piece graph and resident prompt loan. Leave prediction disabled. On an RX 9070 XT, resident SVD was faster at both lengths. See [raw receipts](hip-results.json) and DevHistory.md.
+## v0.2 — DIRECT and optional INT8 QSA index keys
+
+Windows CUDA and HIP use direct decode mask publication and direct reads from registered staging by default with `--kv-ssd`. Prediction stays off. Use `--idx-int8` for symmetric per-block quantization on native SVD serve. It keeps the three-row raw tail and spare in FP32. The existing experimental lens requires FP32 keys.
+
+```powershell
+.\run-1m-16g.bat
+.\run-1m-16g.bat --idx-int8
+.\run-1m-16g.bat --kv-ssd
+.\run-1m-16g.bat --kv-ssd --idx-int8
+```
+
+RX 9070 XT, physical 16 GiB, 512 MiB VRAM reserve, 20 GiB RAM expert budget, one run each. Both SSD rows use DIRECT. Each pair below is FP32 → INT8.
+
+| Context | KV | Prefill (s) | Decode (tok/s) | Expert slots | Decode expert hit rate |
+|---|---|---:|---:|---:|---:|
+| 256K | Resident | 397.34 → 394.03 | 42.60 → 43.96 | 7094 → 7296 | 54.8 → 55.5% |
+| 256K | SSD | 399.02 → 395.42 | 34.28 → 35.16 | 7568 → 7770 | 57.3 → 58.0% |
+| 1M | Resident | 1972.19 → 1933.89 | 28.70 → **31.99** | 3691 → 4495 | 37.9 → 40.7% |
+| 1M | SSD | 1985.45 → 1960.32 | 24.93 → **28.56** | 5999 → 6805 | 50.1 → 56.0% |
+
+Use [idx-results.json](idx-results.json) keys `audit/*-resident` and `idx/*`, plus [night-results.json](night-results.json) keys `plain/*-ssd`. Other night entries are research controls from the experimental branch. Older [HIP results](hip-results.json) predate DIRECT. All eight runs scored 8/8 with the same 120 output IDs per context. The FP32 resident prefill includes a near-capacity audit (`STRATA_IDX8_CHECK=1`, 4096-token segments). For each of 12 layers it compares 16 queries, dropping three mandatory tail cells. Top-512 overlap was 97,487/98,304 at 256K and 97,380/98,304 at 1M. The comparison includes differences in dot-product reduction order. Output agreement does not imply bitwise-equivalent attention.
 
 From an isolated checkout below the Windows lab directory, use the packaged HIP engine with its matching ROCm DLLs and kernel archives. The existing svd-inputs and Strata-data live beside the checkout. The runner creates a new output folder per case, writes guard and engine logs, and fails on token mismatch.
 
     python experiments/svd-nvme/hip_bench.py --engine dist/strata-windows-x64-hip/strata.exe 8k threshold 256k 1m
+    python experiments/svd-nvme/hip_bench.py --engine dist/strata-windows-x64-hip/strata.exe --idx-int8 --output hip-idx 256k 1m
     python experiments/svd-nvme/report.py hip-results 256k-resident 256k-ssd 1m-resident 1m-ssd
 
 The remainder describes the earlier CUDA campaigns.
