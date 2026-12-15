@@ -66,8 +66,9 @@ curl http://127.0.0.1:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "qwen3.8-flash-next-svd-1m",
-    "messages": [{"role": "user", "content": "请简要介绍 Strata 1M 的核心显存压缩机制。"}],
-    "max_tokens": 256
+    "messages": [{"role": "user", "content": "请计算 19 + 23 并用一句话回答。"}],
+    "chat_template_kwargs": {"enable_thinking": false},
+    "max_tokens": 128
   }'
 ```
 
@@ -101,7 +102,7 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 | `--backend {auto,cuda,hip}` | `auto` | 指定计算后端（Windows 下 `auto` 检测到 `nvidia-smi` 时选 `cuda`，否则选 `hip`） |
 | `--hip-arch ARCH` | 自动检测 | 覆盖 HIP 编译目标架构：`gfx1100`、`gfx1101`、`gfx1102`、`gfx1103`、`gfx1150`、`gfx1151`、`gfx1200`、`gfx1201`（需搭配 `--backend hip`） |
 | `--port PORT` | `8080` | 本地 Web UI 与 `/v1` OpenAI 兼容 API 监听端口 |
-| `--data-dir PATH` | `.strata-1m/data` | 模型权重、原生运行包、MTP 资产与默认 KV 缓存目录（也可通过环境变量 `STRATA_1M_DATA_DIR` 设置） |
+| `--data-dir PATH` | `.strata-1m/data` | 模型资产目录（其下包含 `models/Q2_0`、`packs/q2_0`、`mtp` 与默认 `kv-cache`，首次运行自动下载生成，也可跨仓库直接指向已有目录复用；支持环境变量 `STRATA_1M_DATA_DIR`） |
 | `--engine PATH` | 自动编译 | 指定现成的已启用 SVD 支持的 `strata` / `strata.exe` 可执行文件，跳过编译步骤 |
 | `--prepare-only` | 关闭 | 仅执行引擎编译、权重下载校验、运行包构建与 `.strata-1m/server.json` 生成，完成后直接退出不启动服务 |
 | `--svd-segment {4096,8192,16384}` | `4096` | SVD 压缩分段长度（生产环境与 `--kv-ssd` 均固定使用 `4096`；`8192` / `16384` 仅供实验） |

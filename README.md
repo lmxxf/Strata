@@ -66,8 +66,9 @@ curl http://127.0.0.1:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "qwen3.8-flash-next-svd-1m",
-    "messages": [{"role": "user", "content": "Summarize the key architecture choices of Strata 1M."}],
-    "max_tokens": 256
+    "messages": [{"role": "user", "content": "Compute 19 + 23 and reply in one sentence."}],
+    "chat_template_kwargs": {"enable_thinking": false},
+    "max_tokens": 128
   }'
 ```
 
@@ -101,7 +102,7 @@ All wrapper scripts forward options directly to [`tools/oneclick/launch_1m.py`](
 | `--backend {auto,cuda,hip}` | `auto` | Select compute backend (`auto` picks CUDA when `nvidia-smi` is present on Windows, otherwise HIP) |
 | `--hip-arch ARCH` | Auto-detected | Override HIP build target: `gfx1100`, `gfx1101`, `gfx1102`, `gfx1103`, `gfx1150`, `gfx1151`, `gfx1200`, `gfx1201` (requires `--backend hip`) |
 | `--port PORT` | `8080` | Local HTTP port for Web UI and `/v1` OpenAI-compatible API |
-| `--data-dir PATH` | `.strata-1m/data` | Directory for downloaded GGUF weights, packs, MTP assets, and default KV cache (also configurable via `STRATA_1M_DATA_DIR`) |
+| `--data-dir PATH` | `.strata-1m/data` | Directory for model assets (`models/Q2_0`, `packs/q2_0`, `mtp`, and default `kv-cache`; auto-populated on first run or reusable across clones; also configurable via `STRATA_1M_DATA_DIR`) |
 | `--engine PATH` | Built automatically | Use an existing SVD-enabled `strata` / `strata.exe` binary instead of compiling |
 | `--prepare-only` | Off | Build the engine, verify/download weights, generate packs and `.strata-1m/server.json`, then exit without starting HTTP service |
 | `--svd-segment {4096,8192,16384}` | `4096` | SVD compression segment length (`4096` required for `--kv-ssd` and production 1M quality; `8192`/`16384` are experimental) |
