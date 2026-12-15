@@ -1,5 +1,7 @@
 # Development history / 开发记录
 
+> Quick start & CLI usage: [`README.md`](README.md) | [简体中文](README_zh.md) · Consolidated benchmark tables & raw data index: [`docs/BENCHMARK_HISTORY.md`](docs/BENCHMARK_HISTORY.md) · Algorithm notes: [`docs/SVD_INT8_1M.md`](docs/SVD_INT8_1M.md)
+
 ## 2026-12-03 — immutable joint-head SVD/INT8 campaign (in progress)
 
 Base / 基线：`03bb4f48b`, upstream engine 0.1.72. Target: native Windows,
