@@ -97,6 +97,7 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 | `--idx-int8` | 关闭（FP32） | 将已封存块的 QSA 选块索引键对称量化为 INT8（1M 容量下从 `1.50 GiB` 降至 `0.387 GiB`） |
 | `--kv-ssd [DIR]`, `--kv-svd-ssd [DIR]` | 关闭（全显存） | 启用 Windows CUDA/HIP 按需 NVMe FlashKV 卸载（省略 `DIR` 时默认使用 `<data-dir>/kv-cache`） |
 | `--kv-svd-ssd-mib MIB` | `512` | FlashKV 显存热扇区池大小（单位 MiB，1M 预设有效范围 `344`–`4096`，需搭配 `--kv-ssd`） |
+| `--kv-svd-lens [FILE]` | 关闭 | *（实验开关）* 为 `--kv-ssd` 启用 `12 × [2560 × 512]` BF16 跨层 QSA 查询投影预取（省略 `FILE` 时自动从 [Hugging Face](https://huggingface.co/lmxxf/Qwen3.8-Flash-Next-QSA-CrossLayer-Lens) 下载校验 `projection.bf16`；需使用默认 FP32 索引） |
 | `--backend {auto,cuda,hip}` | `auto` | 指定计算后端（Windows 下 `auto` 检测到 `nvidia-smi` 时选 `cuda`，否则选 `hip`） |
 | `--hip-arch ARCH` | 自动检测 | 覆盖 HIP 编译目标架构：`gfx1100`、`gfx1101`、`gfx1102`、`gfx1103`、`gfx1150`、`gfx1151`、`gfx1200`、`gfx1201`（需搭配 `--backend hip`） |
 | `--port PORT` | `8080` | 本地 Web UI 与 `/v1` OpenAI 兼容 API 监听端口 |

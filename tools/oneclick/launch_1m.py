@@ -35,7 +35,12 @@ p.add_argument('--idx-int8',action='store_true',help='Quantize completed QSA ind
 p.add_argument('--kv-ssd','--kv-svd-ssd',nargs='?',const='',metavar='DIR',
                help='Opt in to Windows CUDA/HIP FlashKV (default directory: DATA/kv-cache; otherwise all KV stays on GPU)')
 p.add_argument('--kv-svd-ssd-mib',type=int,metavar='MIB',help='FlashKV sector pool (default 512 MiB)')
+p.add_argument('--kv-svd-lens',nargs='?',const='',metavar='FILE',
+               help='Experimental: cross-layer BF16 QSA query prefetch for --kv-ssd (auto-downloads from Hugging Face if FILE is omitted; requires default FP32 index)')
 a=p.parse_args()
+if a.kv_svd_lens is not None:
+    if a.kv_ssd is None:p.error('--kv-svd-lens requires --kv-ssd')
+    if a.idx_int8:p.error('--kv-svd-lens requires the default FP32 QSA index (omit --idx-int8)')
 if a.kv_ssd is not None:
     if not WIN:
         p.error('--kv-ssd requires Windows CUDA or HIP. Use the default GPU-only KV preset on Linux.')
@@ -50,7 +55,7 @@ if WIN:
     try:
         with (lock_dir/'svd-gpu.lock').open('a+b'):pass
     except PermissionError:
-        if a.kv_ssd is not None or a.idx_int8:raise SystemExit('Stop the running GPU service before changing KV or index settings.')
+        if a.kv_ssd is not None or a.idx_int8 or a.kv_svd_lens is not None:raise SystemExit('Stop the running GPU service before changing KV or index settings.')
         if (STATE/'service-ready.json').exists():
             try:
                 with urllib.request.urlopen(f'http://127.0.0.1:{a.port}/v1/models',timeout=2) as response:existing=json.load(response)
@@ -189,7 +194,31 @@ if a.kv_ssd is not None:
     pool=a.kv_svd_ssd_mib or 512
     cache_dir.mkdir(parents=True,exist_ok=True)
     args+=['--kv-svd-ssd',str(cache_dir),'--kv-svd-ssd-mib',str(pool)]
-    print(f'FlashKV enabled: {cache_dir}, {pool} MiB, 13 graphs, 4096-token swap, prediction off.',flush=True)
+    if a.kv_svd_lens is not None:
+        lens_sha='9f3ee32606aa04c558bfa66c386105fdf9dfb68a996c2fdc1f7459d424575fee'
+        if a.kv_svd_lens:
+            lens_file=Path(a.kv_svd_lens).expanduser().resolve()
+            if not lens_file.is_file():raise SystemExit(f'--kv-svd-lens file not found: {lens_file}')
+        else:
+            lens_file=data/'lens/projection.bf16'
+            if not lens_file.is_file() or hashlib.sha256(lens_file.read_bytes()).hexdigest()!=lens_sha:
+                lens_file.parent.mkdir(parents=True,exist_ok=True)
+                urls=('https://huggingface.co/lmxxf/Qwen3.8-Flash-Next-QSA-CrossLayer-Lens/resolve/main/projection.bf16',
+                      'https://hf-mirror.com/lmxxf/Qwen3.8-Flash-Next-QSA-CrossLayer-Lens/resolve/main/projection.bf16')
+                last_err=None
+                for u in urls:
+                    try:
+                        print(f'Downloading QSA cross-layer lens from {u} ...',flush=True)
+                        tmp=lens_file.with_suffix('.part')
+                        with urllib.request.urlopen(u,timeout=60) as r:blob=r.read()
+                        if hashlib.sha256(blob).hexdigest()!=lens_sha:raise ValueError('SHA-256 mismatch on downloaded projection.bf16')
+                        tmp.write_bytes(blob);tmp.replace(lens_file);last_err=None;break
+                    except Exception as e:last_err=e
+                if last_err is not None:raise SystemExit(f'Failed to download projection.bf16: {last_err}')
+        args+=['--kv-svd-lens',str(lens_file)]
+        print(f'FlashKV enabled: {cache_dir}, {pool} MiB, 13 graphs, 4096-token swap, J-lens prefetch ({lens_file}).',flush=True)
+    else:
+        print(f'FlashKV enabled: {cache_dir}, {pool} MiB, 13 graphs, 4096-token swap, prediction off.',flush=True)
 config=dict(exe=str(engine),args=args,cwd=str(ROOT),tokenizer=str(pack/'tokenizer'),model_name='qwen3.8-flash-next-svd-1m',log=str(STATE/'engine.log'),lib_dirs=([str(Path(probe_env['CUDA_PATH'])/'bin'),str(Path(probe_env['CUDA_PATH'])/'bin/x64')] if backend=='cuda' else [str(engine.parent/'rocm/bin')]) if WIN else (json.loads((STATE/'linux-libraries.json').read_text()) if (STATE/'linux-libraries.json').exists() else []),port=a.port,backend=backend,env={'STRATA_ROUTE_TAIL_SKIP':'0','STRATA_KVA':'0','STRATA_ROUTE_PRIOR':'0'})
 if backend=='cuda':config['env']['STRATA_SVD_AUTO']='1'
 config_file=STATE/'server.json';config_file.write_text(json.dumps(config,indent=2),encoding='utf-8')

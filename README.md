@@ -97,6 +97,7 @@ All wrapper scripts forward options directly to [`tools/oneclick/launch_1m.py`](
 | `--idx-int8` | Off (FP32) | Quantize completed QSA block-index keys to symmetric INT8 (`0.387 GiB` vs. `1.50 GiB` at 1M) |
 | `--kv-ssd [DIR]`, `--kv-svd-ssd [DIR]` | Off (Full-VRAM) | Enable Windows CUDA/HIP NVMe FlashKV offload (uses `<data-dir>/kv-cache` if `DIR` is omitted) |
 | `--kv-svd-ssd-mib MIB` | `512` | Hot GPU sector pool size in MiB (`344`–`4096` for the 1M preset; requires `--kv-ssd`) |
+| `--kv-svd-lens [FILE]` | Off | *(Experimental)* Enable `12 × [2560 × 512]` BF16 cross-layer QSA query prefetch for `--kv-ssd` (auto-downloads [`projection.bf16`](https://huggingface.co/lmxxf/Qwen3.8-Flash-Next-QSA-CrossLayer-Lens) if `FILE` is omitted; requires default FP32 index) |
 | `--backend {auto,cuda,hip}` | `auto` | Select compute backend (`auto` picks CUDA when `nvidia-smi` is present on Windows, otherwise HIP) |
 | `--hip-arch ARCH` | Auto-detected | Override HIP build target: `gfx1100`, `gfx1101`, `gfx1102`, `gfx1103`, `gfx1150`, `gfx1151`, `gfx1200`, `gfx1201` (requires `--backend hip`) |
 | `--port PORT` | `8080` | Local HTTP port for Web UI and `/v1` OpenAI-compatible API |
